@@ -45,8 +45,10 @@ function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign
     maxeigenval_left = max_eigenval(eq, dofs, normalidx)
     maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)
     maxeigenval = max(maxeigenval_left, maxeigenval_right)
-
+    
     1
+   # numericalflux .= 0.5 .* (flux .+ fluxneigh) .* normalsign .+ (maxeigenval/2) .* (dofs .- dofsneigh)
+    
 end
 
 
@@ -75,6 +77,8 @@ function evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
 
     # Compute Riemann solver (in normal)
     buffers.numericalflux .= 0
+
+
 
     maxeigenval = rusanov(eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[1], normalidx, normalsign, buffers.numericalflux)
 
