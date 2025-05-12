@@ -16,9 +16,9 @@ struct BuffersFaceIntegral
         @assert basis.dimensions == 2
         basissize_1d = size(basis, 1)
         basissize_nd = length(basis)
-        dofsface = zeros(basissize_1d,ndofs)
+        dofsface = zeros(basissize_1d, ndofs)
         dofsfaceneigh = similar(dofsface)
-        fluxface = zeros(basissize_1d * 2,ndofs)
+        fluxface = zeros(basissize_1d * 2, ndofs)
         fluxfaceneigh = similar(fluxface)
         numericalflux = similar(dofsface)
         numericalflux_scaled = similar(numericalflux)
@@ -45,10 +45,18 @@ function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign
     maxeigenval_left = max_eigenval(eq, dofs, normalidx)
     maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)
     maxeigenval = max(maxeigenval_left, maxeigenval_right)
-    
-    1
-   # numericalflux .= 0.5 .* (flux .+ fluxneigh) .* normalsign .+ (maxeigenval/2) .* (dofs .- dofsneigh)
-    
+
+    # numericalflux .= 0.5 .* (flux .+ fluxneigh) .* normalsign .+ (maxeigenval/2) .* (dofs .- dofsneigh)
+
+    # select x and y component of the flux and fluxfaceneigh to get the numericalflux
+    start = (normalidx - 1) * n_nodes + 1
+    stop = normalidx * n_nodes
+
+    f_left = flux[start:stop, :]
+    f_right = fluxneigh[start:stop, :]
+
+    numericalflux[:, :] .= 0.5 .* (f_left + f_right) +
+                           0.5 * maxeigenval * normalsign .* (dofs .- dofsneigh)
 end
 
 
