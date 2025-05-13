@@ -48,15 +48,17 @@ function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign
 
     # numericalflux .= 0.5 .* (flux .+ fluxneigh) .* normalsign .+ (maxeigenval/2) .* (dofs .- dofsneigh)
 
-    # select x and y component of the flux and fluxfaceneigh to get the numericalflux
+    # select x or y components of the flux and fluxfaceneigh depending on normalidx to get the numericalflux
+    n_nodes = size(dofs, 1)
     start = (normalidx - 1) * n_nodes + 1
     stop = normalidx * n_nodes
 
     f_left = flux[start:stop, :]
     f_right = fluxneigh[start:stop, :]
 
-    numericalflux[:, :] .= 0.5 .* (f_left + f_right) +
-                           0.5 * maxeigenval * normalsign .* (dofs .- dofsneigh)
+    numericalflux[:, :] .= 0.5 .* (f_left + f_right) + 0.5 * maxeigenval * normalsign .* (dofs .- dofsneigh)
+
+    maxeigenval
 end
 
 
@@ -89,6 +91,8 @@ function evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
 
 
     maxeigenval = rusanov(eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[1], normalidx, normalsign, buffers.numericalflux)
+
+    celldu .= celldu .- area(cell) .* buffers.numericalflux .* normalsign
 
     # TODO Modify celldu with update from face integral
     maxeigenval
