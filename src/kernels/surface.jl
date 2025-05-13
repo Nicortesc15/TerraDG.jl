@@ -46,7 +46,6 @@ function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign
     maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)
     maxeigenval = max(maxeigenval_left, maxeigenval_right)
 
-    # numericalflux .= 0.5 .* (flux .+ fluxneigh) .* normalsign .+ (maxeigenval/2) .* (dofs .- dofsneigh)
 
     # select x and y component of the flux and fluxfaceneigh to get the numericalflux
     start = (normalidx - 1) * n_nodes + 1
@@ -83,13 +82,16 @@ function evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
     normalidx = globals.normalidxs[face]
     normalsign = globals.normalsigns[face]
 
-    # Compute Riemann solver (in normal)
     buffers.numericalflux .= 0
-
-
 
     maxeigenval = rusanov(eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[1], normalidx, normalsign, buffers.numericalflux)
 
     # TODO Modify celldu with update from face integral
+
+    # Project numerical flux on face back into cell using transpose(P)
+    P = globals.P_matrices[face]  # Assuming you store face projection matrices like this
+    celldu .-= transpose(P) * buffers.numericalflux
+
     maxeigenval
 end
+
