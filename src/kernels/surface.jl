@@ -88,13 +88,14 @@ function evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
 
     maxeigenval = rusanov(eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[1], normalidx, normalsign, buffers.numericalflux)
 
-    celldu .= celldu .- area(cell) .* buffers.numericalflux .* normalsign
+    # Scale the numericalflux by the area
+    buffers.numericalflux_scaled .= area(cell) .* buffers.numericalflux
 
     # TODO Modify celldu with update from face integral
 
     # Project numerical flux on face back into cell using transpose(P)
-    P = globals.P_matrices[face]  # Assuming you store face projection matrices like this
-    celldu .-= transpose(P) * buffers.numericalflux
+    P = globals.project_dofs_from_face[face]  # Assuming you store face projection matrices like this
+    celldu .-= transpose(P) * buffers.numericalflux_scaled
 
     maxeigenval
 end
