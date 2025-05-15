@@ -95,8 +95,8 @@ function evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
 
     # Project numerical flux on face back into cell using transpose(P)
     P = globals.project_dofs_from_face[face]  # Assuming you store face projection matrices like this
-    celldu .-= transpose(P) * buffers.numericalflux_scaled
-
+    r = normalsign .* transpose(P) * buffers.numericalflux_scaled
+    celldu .-= r
     maxeigenval
 end
 
