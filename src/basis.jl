@@ -7,7 +7,16 @@ Evaluate the Lagrange interpolation polynomial defined over nodal `points` with 
 at point `x`.
 """
 function lagrange_1d(points, i, x)
-    1.0
+    length_points = length(points)
+    L = 1.0
+    xi = points[i]
+    for j in 1:length_points
+        if j !=i 
+            L *= (x-points[j]) / (xi - points[j])
+        end 
+    end  
+    return L 
+
 end
 
 """
@@ -17,7 +26,15 @@ Evaluate the derivative of the Lagrange interpolation polynomial defined over no
 with index `i` at point `x`.
 """
 function lagrange_diff(points, i, x)
-    0.0
+    length_points = length(points)
+    L = lagrange_id(points, j, x)  #We are computing j(x)
+    result = 0.0
+    for i in 1:length(points)
+        if i !=j 
+            result += 1 / (x - points[i])
+        end 
+    end 
+    return L * result
 end
 
 """
@@ -30,11 +47,13 @@ The points (and thus the corresponding weights) are normalized to the range
 
 Return a tuple of `points, weights`.
 """
+
 function get_quadpoints(n)
     x, w = gausslegendre(n)
     # They are scaled in [-1.0, 1.0]
     # and we need [0.0, 1.0]
     (x .+ 1)./2, w ./ 2
+    
 end
 
 """
@@ -51,6 +70,8 @@ bases.
 Initialize a basis of `order::Integer` and
 dimensions `dimensions`.
 """
+
+#Cahanged the basis so that it contains the number of Lagrange base nodes
 struct Basis
     quadpoints::Array{Float64,1}
     quadweights::Array{Float64,1}
@@ -69,7 +90,7 @@ end
 
 Return number of points for `basis` in n-dimensions.
 """
-Base.length(basis::Basis) = 1
+Base.length(basis::Basis) = basis.order
 
 """
     Base.size(basis::Basis)
@@ -77,8 +98,8 @@ Base.length(basis::Basis) = 1
 Return number of points for `basis` for each dimensions as tuple.
 """
 function Base.size(basis::Basis) 
-    ntuple(basis.dimensions) do x 
-       1
+    ntuple(basis.dimensions) do _
+        basis.order
     end
 end
 
@@ -88,7 +109,8 @@ end
 Return number of points for `basis` for dimensions `dim`.
 """
 function Base.size(basis::Basis, dim::Integer)
-    1
+     basis.order
+    
 end
 
 """
