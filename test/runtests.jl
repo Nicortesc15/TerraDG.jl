@@ -127,13 +127,52 @@ end
 end
 
 @testset "Integral of derivatives of 1D-Lagrange polynomials is correct" begin
-    # TODO Implement
-    @test false
+    n = 4
+    basis = TerraDG.Basis(n, 1)
+    points = basis.quadpoints
+    num_basis = length(points)
+
+    quad_x, quad_w = TerraDG.get_quadpoints(n)  # On [0,1]
+
+    for L in 0.0:0.2:1.0
+        for i in 1:num_basis
+            integral = 0.0
+            for (x̂, ŵ) in zip(quad_x, quad_w)
+                x_phys = L * x̂
+                w_phys = L * ŵ
+                dϕ = TerraDG.lagrange_diff(points, i, x_phys)
+                integral += dϕ * w_phys
+            end
+            lhs = integral
+            rhs = TerraDG.lagrange_1d(points, i, L) - TerraDG.lagrange_1d(points, i, 0.0)
+            @test isapprox(lhs, rhs, atol=1e-12)
+        end
+    end
 end
 
 @testset "Integral of derivatives of 2D-Lagrange polynomials is also correct" begin
-    # TODO Implement
-    @test false
+    n = 4
+    Lvals = 0:0.2:1 # Renamed to avoid overwriting L
+    basis = TerraDG.Basis(n, 2)
+    points = basis.quadpoints
+    num_points = length(points)
+
+    quad_x, quad_w = TerraDG.get_quadpoints(n)
+
+    for i in 1:num_points 
+        sum = 0.0 
+        for (x̂, ŵ) in zip(quad_x, quad_w)
+            for Lval in Lvals
+                x_mapp = Lval * x̂
+                w_mapp = Lval * ŵ 
+                derivative = TerraDG.lagrange_diff(points, i, x_mapp)
+                sum += w_mapp * derivative 
+            end
+        end
+        lhs = sum
+        rhs = TerraDG.lagrange_1d(points, i, 1.0) - TerraDG.lagrange_1d(points, i, 0.0)
+        @test isapprox(lhs, rhs, atol=10^-14)
+    end
 end
 
 @testset "Derivative of const = 0" begin
