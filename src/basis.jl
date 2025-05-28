@@ -25,16 +25,43 @@ end
 Evaluate the derivative of the Lagrange interpolation polynomial defined over nodal `points` 
 with index `i` at point `x`.
 """
-function lagrange_diff(points, i, x)
+
+function lagrange_diff(points, i, x; tol=1e-14)
     length_points = length(points)
-    L = lagrange_id(points, j, x)  #We are computing j(x)
+    L = lagrange_1d(points, i, x)
     result = 0.0
-    for i in 1:length(points)
-        if i !=j 
-            result += 1 / (x - points[i])
-        end 
-    end 
+    for j in 1:length_points
+        if j != i
+            denom = x - points[j]
+            if abs(denom) < tol #have to change this there, we need to dp the boarder points seperately 
+                # Avoid division by very small number
+                return 0.0  # or Inf or handle this case appropriately
+            end
+            result += 1 / denom
+        end
+    end
     return L * result
+end
+
+function lagrange_2d(points, k, x, y)
+    n = length(points)
+    i = div(k-1, n) + 1
+    j = mod(k-1, n) + 1
+    return lagrange_1d(points, i, x) * lagrange_1d(points, j, y)
+end
+
+function lagrange_diff_2d_x(points, k, x, y)
+    n = length(points)
+    i = div(k-1, n) + 1
+    j = mod(k-1, n) + 1
+    return lagrange_diff(points, i, x) * lagrange_1d(points, j, y)
+end
+
+function lagrange_diff_2d_y(points, k, x, y)
+    n = length(points)
+    i = div(k-1, n) + 1
+    j = mod(k-1, n) + 1
+    return lagrange_1d(points, i, x) * lagrange_diff(points, j, y)
 end
 
 """
@@ -134,7 +161,45 @@ The corresponding coefficients are returned.
 """
 function project_to_reference_basis(fun, basis::Basis, ndofs)
     reshape(fun(0.5, 0.5), (1,ndofs))
+    order = size(basis, 1)  # basis.order
+    points = basis.quadpoints
+    weights = basis.quadweights
+
+    lin_idx = LinearIndices((order, order))
+    Q = order^2
+
+    # Setup quadrature points and weights
+    xq = zeros(Q)
+    yq = zeros(Q)
+    wq = zeros(Q)
+    idx = 1
+    for j in 1:order
+        for i in 1:order
+            xq[idx] = points[i]
+            yq[idx] = points[j]
+            wq[idx] = weights[i] * weights[j]
+            idx += 1
+        end
+    end
+
+    fvals = [fun(xq[q], yq[q]) for q in 1:Q]
+
+   
+    coeffs = zeros(ndofs)
+
+    for j in 1:order
+        for i in 1:order
+            k = lin_idx[i, j]
+
+            φ_vals = [lagrange_1d(points, i, xq[q]) * lagrange_1d(points, j, yq[q]) for q in 1:Q]
+
+            coeffs[:,k] = sum(wq[q] * fvals[q] * φ_vals[q] for q in 1:Q)
+        end
+    end
+
+    return coeffs
 end
+
 
 
 """

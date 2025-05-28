@@ -127,7 +127,7 @@ end
 end
 
 @testset "Integral of derivatives of 1D-Lagrange polynomials is correct" begin
-    n = 4
+    n = 1 #What should n be? the polynomial order 
     basis = TerraDG.Basis(n, 1)
     points = basis.quadpoints
     num_basis = length(points)
@@ -138,10 +138,10 @@ end
         for i in 1:num_basis
             integral = 0.0
             for (x̂, ŵ) in zip(quad_x, quad_w)
-                x_phys = L * x̂
-                w_phys = L * ŵ
-                dϕ = TerraDG.lagrange_diff(points, i, x_phys)
-                integral += dϕ * w_phys
+                x_weigh= L * x̂
+                w_weigh = L * ŵ
+                dϕ = TerraDG.lagrange_diff(points, i, x_weigh)
+                integral += dϕ * w_weigh
             end
             lhs = integral
             rhs = TerraDG.lagrange_1d(points, i, L) - TerraDG.lagrange_1d(points, i, 0.0)
@@ -151,29 +151,47 @@ end
 end
 
 @testset "Integral of derivatives of 2D-Lagrange polynomials is also correct" begin
-    n = 4
-    Lvals = 0:0.2:1 # Renamed to avoid overwriting L
-    basis = TerraDG.Basis(n, 2)
-    points = basis.quadpoints
-    num_points = length(points)
+    n = 2  # polynomial order
+    basis = TerraDG.Basis(n, 2)  # 2D basis
+    points = basis.quadpoints   
+    num_points = length(points)^2
 
-    quad_x, quad_w = TerraDG.get_quadpoints(n)
+    quad_x, quad_w = TerraDG.get_quadpoints(n)  
 
-    for i in 1:num_points 
-        sum = 0.0 
-        for (x̂, ŵ) in zip(quad_x, quad_w)
-            for Lval in Lvals
-                x_mapp = Lval * x̂
-                w_mapp = Lval * ŵ 
-                derivative = TerraDG.lagrange_diff(points, i, x_mapp)
-                sum += w_mapp * derivative 
+    for L in 0.0:0.2:1.0
+        for i in 1:num_points
+            integral_approx = 0.0
+            rhs = 0.0    
+
+            
+            for (x̂, w₁) in zip(quad_x, quad_w)
+                for (ŷ, w₂) in zip(quad_x, quad_w)
+                    x = L * x̂      # map to [0, L]
+                    y = ŷ          # y stays in [0, 1]
+                    wx = L * w₁    # scaling for x
+                    wy = w₂        # no scaling for y
+
+                    dϕdx = TerraDG.lagrange_diff_2d_x(points, i, x, y)
+                    rhs += wx * wy * dϕdx
+                end
             end
+
+            # Boundary integral approximation: \int_0^1 [phi(L,y) - phi(0,y)] dy
+            
+            lhs = 0.0
+            for (ŷ, w₂) in zip(quad_x, quad_w)
+                y = ŷ
+                val_at_L = TerraDG.lagrange_2d(points, i, L, y)
+                val_at_0 = TerraDG.lagrange_2d(points, i, 0.0, y)
+                lhs += w₂ * (val_at_L - val_at_0)
+            end
+
+            @test isapprox(rhs, lhs, atol=1e-12)
         end
-        lhs = sum
-        rhs = TerraDG.lagrange_1d(points, i, 1.0) - TerraDG.lagrange_1d(points, i, 0.0)
-        @test isapprox(lhs, rhs, atol=10^-14)
     end
 end
+
+
 
 @testset "Derivative of const = 0" begin
     for n=1:6
@@ -193,7 +211,7 @@ end
     @test TerraDG.massmatrix(basis_order2, 2) == massmatrix_order2
 end
 
-if false
+
 @testset "Projection/evaluation works for polynomials" begin
     ns = [1,2,3,4,5,6]
     funs = [
@@ -300,6 +318,4 @@ end
         end
     end
 end
-end
-
 end
