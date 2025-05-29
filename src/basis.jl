@@ -7,15 +7,23 @@ Evaluate the Lagrange interpolation polynomial defined over nodal `points` with 
 at point `x`.
 """
 function lagrange_1d(points, i, x)
-    length_points = length(points)
-    L = 1.0
-    xi = points[i]
-    for j in 1:length_points
-        if j !=i 
-            L *= (x-points[j]) / (xi - points[j])
-        end 
-    end  
-    return L 
+    # length_points = length(points)
+    # L = 1.0
+    # xi = points[i]
+    # for j in 1:length_points
+    #     if j !=i 
+    #         L *= (x-points[j]) / (xi - points[j])
+    #     end 
+    # end  
+    # return L 
+
+    # Refactor for a vectorized version
+    num = x .- points
+    den = points[i] .- points
+    num[i], den[i] = 1, 1   #exclude i value
+    return prod(num ./ den)
+
+
 
 end
 
@@ -27,40 +35,47 @@ with index `i` at point `x`.
 """
 
 function lagrange_diff(points, i, x; tol=1e-14)
-    length_points = length(points)
+    # length_points = length(points)
+    # L = lagrange_1d(points, i, x)
+    # result = 0.0
+    # for j in 1:length_points
+    #     if j != i
+    #         denom = x - points[j]
+    #         if abs(denom) < tol #have to change this there, we need to dp the boarder points seperately 
+    #             # Avoid division by very small number
+    #             return 0.0  # or Inf or handle this case appropriately
+    #         end
+    #         result += 1 / denom
+    #     end
+    # end
+    # return L * result
+
+    # Refactor for a vectorized version
     L = lagrange_1d(points, i, x)
-    result = 0.0
-    for j in 1:length_points
-        if j != i
-            denom = x - points[j]
-            if abs(denom) < tol #have to change this there, we need to dp the boarder points seperately 
-                # Avoid division by very small number
-                return 0.0  # or Inf or handle this case appropriately
-            end
-            result += 1 / denom
-        end
-    end
-    return L * result
+    den = x .- points
+    den[i] = NaN    # exclude i value
+    return L * sum(1 ./ den[.!isnan.(den)])
+
 end
 
 function lagrange_2d(points, k, x, y)
     n = length(points)
-    i = div(k-1, n) + 1
-    j = mod(k-1, n) + 1
+    i = div(k - 1, n) + 1
+    j = mod(k - 1, n) + 1
     return lagrange_1d(points, i, x) * lagrange_1d(points, j, y)
 end
 
 function lagrange_diff_2d_x(points, k, x, y)
     n = length(points)
-    i = div(k-1, n) + 1
-    j = mod(k-1, n) + 1
+    i = div(k - 1, n) + 1
+    j = mod(k - 1, n) + 1
     return lagrange_diff(points, i, x) * lagrange_1d(points, j, y)
 end
 
 function lagrange_diff_2d_y(points, k, x, y)
     n = length(points)
-    i = div(k-1, n) + 1
-    j = mod(k-1, n) + 1
+    i = div(k - 1, n) + 1
+    j = mod(k - 1, n) + 1
     return lagrange_1d(points, i, x) * lagrange_diff(points, j, y)
 end
 
@@ -79,8 +94,8 @@ function get_quadpoints(n)
     x, w = gausslegendre(n)
     # They are scaled in [-1.0, 1.0]
     # and we need [0.0, 1.0]
-    (x .+ 1)./2, w ./ 2
-    
+    (x .+ 1) ./ 2, w ./ 2
+
 end
 
 """
@@ -117,14 +132,14 @@ end
 
 Return number of points for `basis` in n-dimensions.
 """
-Base.length(basis::Basis) = basis.order
+Base.length(basis::Basis) = basis.order^basis.dimensions   # We have to power to the No of dimensions
 
 """
     Base.size(basis::Basis)
 
 Return number of points for `basis` for each dimensions as tuple.
 """
-function Base.size(basis::Basis) 
+function Base.size(basis::Basis)
     ntuple(basis.dimensions) do _
         basis.order
     end
@@ -136,8 +151,7 @@ end
 Return number of points for `basis` for dimensions `dim`.
 """
 function Base.size(basis::Basis, dim::Integer)
-     basis.order
-    
+    basis.order
 end
 
 """
@@ -160,7 +174,7 @@ and returns a vector with size `ndofs`.
 The corresponding coefficients are returned.
 """
 function project_to_reference_basis(fun, basis::Basis, ndofs)
-    reshape(fun(0.5, 0.5), (1,ndofs))
+    reshape(fun(0.5, 0.5), (1, ndofs))
     order = size(basis, 1)  # basis.order
     points = basis.quadpoints
     weights = basis.quadweights
@@ -184,7 +198,7 @@ function project_to_reference_basis(fun, basis::Basis, ndofs)
 
     fvals = [fun(xq[q], yq[q]) for q in 1:Q]
 
-   
+
     coeffs = zeros(ndofs)
 
     for j in 1:order
@@ -193,7 +207,7 @@ function project_to_reference_basis(fun, basis::Basis, ndofs)
 
             φ_vals = [lagrange_1d(points, i, xq[q]) * lagrange_1d(points, j, yq[q]) for q in 1:Q]
 
-            coeffs[:,k] = sum(wq[q] * fvals[q] * φ_vals[q] for q in 1:Q)
+            coeffs[:, k] = sum(wq[q] * fvals[q] * φ_vals[q] for q in 1:Q)
         end
     end
 
@@ -209,7 +223,7 @@ Return the mass-matrix for a `dimensions`-dimensional
 tensor-product basis built up from the 1d-basis `basis`.
 """
 function massmatrix(basis, dimensions)
-    ones(1,1)
+    ones(1, 1)
 end
 
 """
@@ -243,7 +257,7 @@ returns the coefficients of the solution evaluated at the
 quadrature nodes of the face.
 """
 function face_projection_matrix(basis, face)
-    ones(1,1)
+    ones(1, 1)
 end
 
 """
