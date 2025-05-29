@@ -161,7 +161,23 @@ Evaluate the `basis` with coefficients
 `coeffs` at point `x`.
 """
 function evaluate_basis(basis::Basis, coeffs, x)
-    coeffs[1]
+    basis_size_1d = size(basis, 1)
+    dim = basis.dimensions
+    shape = ntuple(_ -> basis_size_1d, basis.dimensions)
+    result = 0.0
+
+    lin_idx = LinearIndices(shape)
+
+    for idx in CartesianIndices(shape)
+        lagrange_nd = 1.0
+        for j in 1:dim
+            lagrange_nd *= lagrange_1d(basis.quadpoints, idx[j], x[j])
+        end
+        result += coeffs[lin_idx[idx]] * lagrange_nd
+    end
+
+    return result
+
 end
 
 """
