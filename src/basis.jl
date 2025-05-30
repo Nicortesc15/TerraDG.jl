@@ -33,29 +33,30 @@ end
 Evaluate the derivative of the Lagrange interpolation polynomial defined over nodal `points` 
 with index `i` at point `x`.
 """
+function lagrange_diff(points, i, x)
+    xi = points[i]
+    result = 0.0
 
-function lagrange_diff(points, i, x; tol=1e-14)
-    # length_points = length(points)
-    # L = lagrange_1d(points, i, x)
-    # result = 0.0
-    # for j in 1:length_points
-    #     if j != i
-    #         denom = x - points[j]
-    #         if abs(denom) < tol #have to change this there, we need to dp the boarder points seperately 
-    #             # Avoid division by very small number
-    #             return 0.0  # or Inf or handle this case appropriately
-    #         end
-    #         result += 1 / denom
-    #     end
-    # end
-    # return L * result
+    for j in eachindex(points)
+        if j == i
+            continue
+        end
+        xj = points[j]
+        outer = 1 / (xi - xj)
 
-    # Refactor for a vectorized version
-    L = lagrange_1d(points, i, x)
-    den = x .- points
-    den[i] = NaN    # exclude i value
-    return L * sum(1 ./ den[.!isnan.(den)])
+        product = 1.0
+        for m in eachindex(points)
+            if m == i || m == j
+                continue
+            end
+            xm = points[m]
+            product *= (x - xm) / (xi - xm)
+        end
 
+        result += outer * product
+    end
+
+    return result
 end
 
 function lagrange_2d(points, k, x, y)
