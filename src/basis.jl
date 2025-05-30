@@ -190,44 +190,60 @@ and returns a vector with size `ndofs`.
 The corresponding coefficients are returned.
 """
 function project_to_reference_basis(fun, basis::Basis, ndofs)
-    reshape(fun(0.5, 0.5), (1, ndofs))
-    order = size(basis, 1)  # basis.order
-    points = basis.quadpoints
-    weights = basis.quadweights
 
-    lin_idx = LinearIndices((order, order))
-    Q = order^2
+    basissize_1d = size(basis, 1)
+    basissize_nd = length(basis)
+    quadpoints = basis.quadpoints
+    coeffs = Matrix{Float64}(undef, basissize_nd, ndofs)
 
-    # Setup quadrature points and weights
-    xq = zeros(Q)
-    yq = zeros(Q)
-    wq = zeros(Q)
-    idx = 1
-    for j in 1:order
-        for i in 1:order
-            xq[idx] = points[i]
-            yq[idx] = points[j]
-            wq[idx] = weights[i] * weights[j]
-            idx += 1
-        end
-    end
-
-    fvals = [fun(xq[q], yq[q]) for q in 1:Q]
-
-
-    coeffs = zeros(ndofs)
-
-    for j in 1:order
-        for i in 1:order
-            k = lin_idx[i, j]
-
-            φ_vals = [lagrange_1d(points, i, xq[q]) * lagrange_1d(points, j, yq[q]) for q in 1:Q]
-
-            coeffs[:, k] = sum(wq[q] * fvals[q] * φ_vals[q] for q in 1:Q)
-        end
+    lin_idx = LinearIndices((basissize_1d, basissize_1d))
+    for idx in CartesianIndices((basissize_1d, basissize_1d))
+        x = quadpoints[idx[1]]
+        y = quadpoints[idx[2]]
+        coeffs[lin_idx[idx], :] = fun(x, y)
     end
 
     return coeffs
+
+
+    # reshape(fun(0.5, 0.5), (1, ndofs))
+    # order = size(basis, 1)  # basis.order
+    # points = basis.quadpoints
+    # weights = basis.quadweights
+
+    # lin_idx = LinearIndices((order, order))
+    # Q = order^2
+
+    # # Setup quadrature points and weights
+    # xq = zeros(Q)
+    # yq = zeros(Q)
+    # wq = zeros(Q)
+    # idx = 1
+    # for j in 1:order
+    #     for i in 1:order
+    #         xq[idx] = points[i]
+    #         yq[idx] = points[j]
+    #         wq[idx] = weights[i] * weights[j]
+    #         idx += 1
+    #     end
+    # end
+
+    # fvals = [fun(xq[q], yq[q]) for q in 1:Q]
+
+
+    # coeffs = zeros(ndofs)
+
+    # for j in 1:order
+    #     for i in 1:order
+    #         k = lin_idx[i, j]
+
+    #         φ_vals = [lagrange_1d(points, i, xq[q]) * lagrange_1d(points, j, yq[q]) for q in 1:Q]
+
+    #         coeffs[:, k] = sum(wq[q] * fvals[q] * φ_vals[q] for q in 1:Q)
+    #     end
+    # end
+
+    # return coeffs
 end
 
 
