@@ -278,7 +278,16 @@ end
 Return the quadrature points at the face `face` for basis `basis`.
 """
 function get_face_quadpoints(basis::Basis, face)
-    ones(1.0, 1.0)
+    points = basis.quadpoints
+    if face == left
+        return [(0.0, v) for v in points]
+    elseif face == top
+        return [(v, 1.0) for v in points]
+    elseif face == right
+        return [(1.0, v) for v in points]
+    elseif face == bottom
+        return [(v, 0.0) for v in points]
+    end
 end
 
 """
@@ -290,7 +299,25 @@ returns the coefficients of the solution evaluated at the
 quadrature nodes of the face.
 """
 function face_projection_matrix(basis, face)
-    ones(1, 1)
+    face_points = get_face_quadpoints(basis, face)
+    basissize_1d = size(basis, 1)
+    idx = CartesianIndices((basissize_1d, basissize_1d))
+    return [lagrange_1d(basis.quadpoints, idx[j][1], face_points[i][1]) * lagrange_1d(basis.quadpoints, idx[j][2], face_points[i][2]) for i in length(face_points), j in 1:length(idx)]
+
+    # if face == left || face == right
+    #     p2 = [lagrange_1d(basis.quadpoints, i, face_points[1][1]) for i in basissize_1d]
+    #     p2 = reshape(p2, 1, :)
+    #     p1 = [lagrange_1d(basis.quadpoints, i, x) for x in basis.quadpoints, i in 1:basissize_1d]
+    #     return kron(p2, p1)
+
+    # elseif face == top || face == bottom
+    #     p2 = [lagrange_1d(basis.quadpoints, i, face_points[1][2]) for i in basissize_1d]
+    #     p2 = reshape(p2, 1, :)
+    #     p1 = [lagrange_1d(basis.quadpoints, i, x) for x in basis.quadpoints, i in basissize_1d]
+    #     return kron(p1, p2)
+    # end
+
+
 end
 
 """
