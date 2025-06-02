@@ -69,7 +69,7 @@ Return a vector of initial values for equation `eq` and scenario `scenario` at
 Values other than `t = 0` only have to be supported if
 `is_analytical_solution` returns true.
 """
-function get_initial_values(eq::Equation, scenario::Scenario, global_position; t=0.0) 
+function get_initial_values(eq::Equation, scenario::Scenario, global_position; t=0.0)
     error("Function get_initial_values not defined for equation/scenario")
 end
 
@@ -141,7 +141,7 @@ You can use the struct in this way:
     @assert s.ρ_3 == 3
 """
 macro declare_dofs(eq, dof_names, num_params=0)
-    local expressions::Array{Expr, 1} = []
+    local expressions::Array{Expr,1} = []
     local shortcut_struct = Symbol(eq, "Shortcuts")
     push!(expressions, quote
         function $(esc(Symbol("get_variable_names")))(eq::$eq)
@@ -161,7 +161,7 @@ macro declare_dofs(eq, dof_names, num_params=0)
         end
 
         struct $(esc(shortcut_struct))
-            
+
         end
 
         @inline function Base.getproperty(x::$(esc(shortcut_struct)), name::Symbol)
@@ -180,13 +180,16 @@ macro declare_dofs(eq, dof_names, num_params=0)
                 return $i
             end
         end)
-        end
+    end
 
 
-    quote $(expressions...) end
+    quote
+        $(expressions...)
+    end
 end
 
 include("equations/advection.jl")
+include("equations/sibson.jl")
 
 """
     make_equation(config::Configuration)
@@ -196,6 +199,8 @@ Returns equation object for configuration `config`.
 function make_equation(config::Configuration)
     if config.equation_name == "advection"
         return Advection()
+    elseif config.equation_name == "sibson"
+        return Sibson()
     else
         error(string("Unknown equation name: ", config.equation_name))
     end
@@ -209,6 +214,8 @@ Returns scenario object for configuration `config`.
 function make_scenario(config::Configuration)
     if config.scenario_name == "planar_waves"
         return PlanarWaves()
+    elseif config.scenario_name == "interpolation"
+        return Interpolation()
     else
         error(string("Unknown scenario name: ", scenario_name))
     end
