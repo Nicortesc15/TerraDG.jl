@@ -39,20 +39,20 @@ function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
     ∇ = globals.reference_derivative_matrix
     for i in eachindex(grid.cells)
         @views cell = grid.cells[i]
-        @views data = dofs[:,:, cell.dataidx]
-        @views flux = grid.flux[:,:,cell.dataidx]
+        @views data = dofs[:, :, cell.dataidx]
+        @views flux = grid.flux[:, :, cell.dataidx]
 
         evaluate_flux(eq, data, flux)
 
         # Volume matrix is zero for FV/order=1
         if length(grid.basis.quadpoints) > 1
-            @views evaluate_volume(globals, buffers_volume, flux, grid.basis, inverse_jacobian(cell), volume(cell), du[:,:,cell.dataidx])
+            @views evaluate_volume(globals, buffers_volume, flux, grid.basis, inverse_jacobian(cell), volume(cell), du[:, :, cell.dataidx])
         end
     end
     for i in eachindex(grid.cells)
         @views cell = grid.cells[i]
-        @views data = dofs[:,:, cell.dataidx]
-        @views flux = grid.flux[:,:,cell.dataidx]
+        @views data = dofs[:, :, cell.dataidx]
+        @views flux = grid.flux[:, :, cell.dataidx]
         elem_massmatrix = volume(cell) * reference_massmatrix
         inv_massmatrix = inv(elem_massmatrix)
 
@@ -60,8 +60,8 @@ function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
         # and store it for each cell (needed for timestep restriction later!)
         faces = [left, top, right, bottom]
         for (i, neigh) in enumerate(cell.neighbors)
-            @views dofsneigh = dofs[:,:,neigh.dataidx]
-            @views fluxneigh = grid.flux[:,:,neigh.dataidx]
+            @views dofsneigh = dofs[:, :, neigh.dataidx]
+            @views fluxneigh = grid.flux[:, :, neigh.dataidx]
 
             # Project dofs and flux of own cell to face
             project_to_faces(globals, data, flux, buffers_face.dofsface, buffers_face.fluxface, faces[i])
@@ -85,11 +85,11 @@ function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
             end
 
 
-            @views cureigenval = evaluate_face_integral(eq, globals, buffers_face, cell, faces[i], du[:,:,cell.dataidx])
+            @views cureigenval = evaluate_face_integral(eq, globals, buffers_face, cell, faces[i], du[:, :, cell.dataidx])
             maxeigenval = max(maxeigenval, cureigenval)
         end
 
-        @views du[:,:,cell.dataidx] = inv_massmatrix * @views du[:,:,cell.dataidx] #
+        @views du[:, :, cell.dataidx] = inv_massmatrix * @views du[:, :, cell.dataidx] #
     end
     grid.maxeigenval = maxeigenval
 end
@@ -115,21 +115,27 @@ function main(configfile::String)
 
     # Init everything
     for cell in grid.cells
-        @views interpolate_initial_dofs(eq, scenario, grid.dofs[:,:,cell.dataidx],cell,grid.basis)
+        @views interpolate_initial_dofs(eq, scenario, grid.dofs[:, :, cell.dataidx], cell, grid.basis)
     end
 
     plotter = VTKPlotter(eq, scenario, grid, filename)
 
     grid.time = 0
+    evaluate_error(eq, scenario, grid, grid.time)
+    plot(plotter)
+    save(plotter)
+    return 0
+
+    grid.time = 0
     timestep = 0
     next_plotted = config.plot_start
-     
+
     while grid.time < config.end_time
         if timestep > 0
             time_start = time()
-            dt = 1/(config.order^2+1) * config.cellsize[1] * config.courant * 1/grid.maxeigenval
+            dt = 1 / (config.order^2 + 1) * config.cellsize[1] * config.courant * 1 / grid.maxeigenval
             # Only step up to either end or next plotting
-            dt = min(dt, next_plotted-grid.time, config.end_time - grid.time)
+            dt = min(dt, next_plotted - grid.time, config.end_time - grid.time)
             @assert dt > 0
 
             @info "Running timestep" timestep dt grid.time
@@ -145,8 +151,8 @@ function main(configfile::String)
             # Compute initial eigenvalue (needed for dt)
             grid.maxeigenval = -1
             for cell in grid.cells
-                @views celldata = grid.dofs[:,:,cell.dataidx]
-                for normalidx=1:2
+                @views celldata = grid.dofs[:, :, cell.dataidx]
+                for normalidx = 1:2
                     cureigenval = max_eigenval(eq, celldata, normalidx)
                     grid.maxeigenval = max(grid.maxeigenval, cureigenval)
                 end

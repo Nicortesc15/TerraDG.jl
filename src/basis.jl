@@ -302,7 +302,7 @@ function face_projection_matrix(basis, face)
     face_points = get_face_quadpoints(basis, face)
     basissize_1d = size(basis, 1)
     idx = CartesianIndices((basissize_1d, basissize_1d))
-    return [lagrange_1d(basis.quadpoints, idx[j][1], face_points[i][1]) * lagrange_1d(basis.quadpoints, idx[j][2], face_points[i][2]) for i in length(face_points), j in 1:length(idx)]
+    return [lagrange_1d(basis.quadpoints, idx[j][1], face_points[i][1]) * lagrange_1d(basis.quadpoints, idx[j][2], face_points[i][2]) for i in 1:length(face_points), j in 1:length(idx)]
 
     # if face == left || face == right
     #     p2 = [lagrange_1d(basis.quadpoints, i, face_points[1][1]) for i in basissize_1d]

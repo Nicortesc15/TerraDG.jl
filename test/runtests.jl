@@ -132,67 +132,69 @@ using LinearAlgebra
     end
 
     @testset "Integral of derivatives of 1D-Lagrange polynomials is correct" begin
-        n = 1 #What should n be? the polynomial order 
-        basis = TerraDG.Basis(n, 1)
-        points = basis.quadpoints
-        num_basis = length(basis)
+        for n in 1:5  # polynomial order
+            basis = TerraDG.Basis(n, 1)
+            points = basis.quadpoints
+            num_basis = length(basis)
 
-        quad_x, quad_w = TerraDG.get_quadpoints(n)  # On [0,1]
+            quad_x, quad_w = TerraDG.get_quadpoints(n)  # On [0,1]
 
-        for L in 0.0:0.2:1.0
-            for i in 1:num_basis
-                integral = 0.0
-                for (x̂, ŵ) in zip(quad_x, quad_w)
-                    x_weigh = L * x̂
-                    w_weigh = L * ŵ
-                    dϕ = TerraDG.lagrange_diff(points, i, x_weigh)
-                    integral += dϕ * w_weigh
+            for L in 0.0:0.2:1.0
+                for i in 1:num_basis
+                    integral = 0.0
+                    for (x̂, ŵ) in zip(quad_x, quad_w)
+                        x_weigh = L * x̂
+                        w_weigh = L * ŵ
+                        dϕ = TerraDG.lagrange_diff(points, i, x_weigh)
+                        integral += dϕ * w_weigh
+                    end
+                    lhs = integral
+                    rhs = TerraDG.lagrange_1d(points, i, L) - TerraDG.lagrange_1d(points, i, 0.0)
+                    @test isapprox(lhs, rhs, atol=1e-12)
                 end
-                lhs = integral
-                rhs = TerraDG.lagrange_1d(points, i, L) - TerraDG.lagrange_1d(points, i, 0.0)
-                @test isapprox(lhs, rhs, atol=1e-12)
             end
         end
     end
 
     @testset "Integral of derivatives of 2D-Lagrange polynomials is also correct" begin
-        n = 2  # polynomial order
-        basis = TerraDG.Basis(n, 2)  # 2D basis
-        points = basis.quadpoints
-        num_points = size(basis, 1)
+        for n in 1:5  # polynomial order
+            basis = TerraDG.Basis(n, 2)  # 2D basis
+            points = basis.quadpoints
+            num_points = size(basis, 1)
 
-        quad_x, quad_w = TerraDG.get_quadpoints(n)
-
-
-        for L in 0.0:0.2:1.0
-            for i in 1:num_points
-                integral_approx = 0.0
-                rhs = 0.0
+            quad_x, quad_w = TerraDG.get_quadpoints(n)
 
 
-                for (x̂, w₁) in zip(quad_x, quad_w)
-                    for (ŷ, w₂) in zip(quad_x, quad_w)
-                        x = L * x̂      # map to [0, L]
-                        y = ŷ          # y stays in [0, 1]
-                        wx = L * w₁    # scaling for x
-                        wy = w₂        # no scaling for y
+            for L in 0.0:0.2:1.0
+                for i in 1:num_points
+                    integral_approx = 0.0
+                    rhs = 0.0
 
-                        dϕdx = TerraDG.lagrange_diff_2d_x(points, i, x, y)
-                        rhs += wx * wy * dϕdx
+
+                    for (x̂, w₁) in zip(quad_x, quad_w)
+                        for (ŷ, w₂) in zip(quad_x, quad_w)
+                            x = L * x̂      # map to [0, L]
+                            y = ŷ          # y stays in [0, 1]
+                            wx = L * w₁    # scaling for x
+                            wy = w₂        # no scaling for y
+
+                            dϕdx = TerraDG.lagrange_diff_2d_x(points, i, x, y)
+                            rhs += wx * wy * dϕdx
+                        end
                     end
+
+                    # Boundary integral approximation: \int_0^1 [phi(L,y) - phi(0,y)] dy
+
+                    lhs = 0.0
+                    for (ŷ, w₂) in zip(quad_x, quad_w)
+                        y = ŷ
+                        val_at_L = TerraDG.lagrange_2d(points, i, L, y)
+                        val_at_0 = TerraDG.lagrange_2d(points, i, 0.0, y)
+                        lhs += w₂ * (val_at_L - val_at_0)
+                    end
+
+                    @test isapprox(rhs, lhs, atol=1e-12)
                 end
-
-                # Boundary integral approximation: \int_0^1 [phi(L,y) - phi(0,y)] dy
-
-                lhs = 0.0
-                for (ŷ, w₂) in zip(quad_x, quad_w)
-                    y = ŷ
-                    val_at_L = TerraDG.lagrange_2d(points, i, L, y)
-                    val_at_0 = TerraDG.lagrange_2d(points, i, 0.0, y)
-                    lhs += w₂ * (val_at_L - val_at_0)
-                end
-
-                @test isapprox(rhs, lhs, atol=1e-12)
             end
         end
     end
