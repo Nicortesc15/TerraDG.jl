@@ -7,15 +7,23 @@ Evaluate the Lagrange interpolation polynomial defined over nodal `points` with 
 at point `x`.
 """
 function lagrange_1d(points, i, x)
-    length_points = length(points)
-    L = 1.0
-    xi = points[i]
-    for j in 1:length_points
-        if j !=i 
-            L *= (x-points[j]) / (xi - points[j])
-        end 
-    end  
-    return L 
+    # length_points = length(points)
+    # L = 1.0
+    # xi = points[i]
+    # for j in 1:length_points
+    #     if j !=i 
+    #         L *= (x-points[j]) / (xi - points[j])
+    #     end 
+    # end  
+    # return L 
+
+    # Refactor for a vectorized version
+    num = x .- points
+    den = points[i] .- points
+    num[i], den[i] = 1, 1   #exclude i value
+    return prod(num ./ den)
+
+
 
 end
 
@@ -26,15 +34,50 @@ Evaluate the derivative of the Lagrange interpolation polynomial defined over no
 with index `i` at point `x`.
 """
 function lagrange_diff(points, i, x)
-    length_points = length(points)
-    L = lagrange_id(points, j, x)  #We are computing j(x)
+    xi = points[i]
     result = 0.0
-    for i in 1:length(points)
-        if i !=j 
-            result += 1 / (x - points[i])
-        end 
-    end 
-    return L * result
+
+    for j in eachindex(points)
+        if j == i
+            continue
+        end
+        xj = points[j]
+        outer = 1 / (xi - xj)
+
+        product = 1.0
+        for m in eachindex(points)
+            if m == i || m == j
+                continue
+            end
+            xm = points[m]
+            product *= (x - xm) / (xi - xm)
+        end
+
+        result += outer * product
+    end
+
+    return result
+end
+
+function lagrange_2d(points, k, x, y)
+    n = length(points)
+    i = div(k - 1, n) + 1
+    j = mod(k - 1, n) + 1
+    return lagrange_1d(points, i, x) * lagrange_1d(points, j, y)
+end
+
+function lagrange_diff_2d_x(points, k, x, y)
+    n = length(points)
+    i = div(k - 1, n) + 1
+    j = mod(k - 1, n) + 1
+    return lagrange_diff(points, i, x) * lagrange_1d(points, j, y)
+end
+
+function lagrange_diff_2d_y(points, k, x, y)
+    n = length(points)
+    i = div(k - 1, n) + 1
+    j = mod(k - 1, n) + 1
+    return lagrange_1d(points, i, x) * lagrange_diff(points, j, y)
 end
 
 """
@@ -52,8 +95,8 @@ function get_quadpoints(n)
     x, w = gausslegendre(n)
     # They are scaled in [-1.0, 1.0]
     # and we need [0.0, 1.0]
-    (x .+ 1)./2, w ./ 2
-    
+    (x .+ 1) ./ 2, w ./ 2
+
 end
 
 """
@@ -90,14 +133,14 @@ end
 
 Return number of points for `basis` in n-dimensions.
 """
-Base.length(basis::Basis) = basis.order
+Base.length(basis::Basis) = basis.order^basis.dimensions   # We have to power to the No of dimensions
 
 """
     Base.size(basis::Basis)
 
 Return number of points for `basis` for each dimensions as tuple.
 """
-function Base.size(basis::Basis) 
+function Base.size(basis::Basis)
     ntuple(basis.dimensions) do _
         basis.order
     end
@@ -109,8 +152,7 @@ end
 Return number of points for `basis` for dimensions `dim`.
 """
 function Base.size(basis::Basis, dim::Integer)
-     basis.order
-    
+    basis.order
 end
 
 """
@@ -120,7 +162,23 @@ Evaluate the `basis` with coefficients
 `coeffs` at point `x`.
 """
 function evaluate_basis(basis::Basis, coeffs, x)
-    coeffs[1]
+    basis_size_1d = size(basis, 1)
+    dim = basis.dimensions
+    shape = ntuple(_ -> basis_size_1d, basis.dimensions)
+    result = 0.0
+
+    lin_idx = LinearIndices(shape)
+
+    for idx in CartesianIndices(shape)
+        lagrange_nd = 1.0
+        for j in 1:dim
+            lagrange_nd *= lagrange_1d(basis.quadpoints, idx[j], x[j])
+        end
+        result += coeffs[lin_idx[idx]] * lagrange_nd
+    end
+
+    return result
+
 end
 
 """
@@ -133,8 +191,62 @@ and returns a vector with size `ndofs`.
 The corresponding coefficients are returned.
 """
 function project_to_reference_basis(fun, basis::Basis, ndofs)
-    reshape(fun(0.5, 0.5), (1,ndofs))
+
+    basissize_1d = size(basis, 1)
+    basissize_nd = length(basis)
+    quadpoints = basis.quadpoints
+    coeffs = Matrix{Float64}(undef, basissize_nd, ndofs)
+
+    lin_idx = LinearIndices((basissize_1d, basissize_1d))
+    for idx in CartesianIndices((basissize_1d, basissize_1d))
+        x = quadpoints[idx[1]]
+        y = quadpoints[idx[2]]
+        coeffs[lin_idx[idx], :] = fun(x, y)
+    end
+
+    return coeffs
+
+
+    # reshape(fun(0.5, 0.5), (1, ndofs))
+    # order = size(basis, 1)  # basis.order
+    # points = basis.quadpoints
+    # weights = basis.quadweights
+
+    # lin_idx = LinearIndices((order, order))
+    # Q = order^2
+
+    # # Setup quadrature points and weights
+    # xq = zeros(Q)
+    # yq = zeros(Q)
+    # wq = zeros(Q)
+    # idx = 1
+    # for j in 1:order
+    #     for i in 1:order
+    #         xq[idx] = points[i]
+    #         yq[idx] = points[j]
+    #         wq[idx] = weights[i] * weights[j]
+    #         idx += 1
+    #     end
+    # end
+
+    # fvals = [fun(xq[q], yq[q]) for q in 1:Q]
+
+
+    # coeffs = zeros(ndofs)
+
+    # for j in 1:order
+    #     for i in 1:order
+    #         k = lin_idx[i, j]
+
+    #         φ_vals = [lagrange_1d(points, i, xq[q]) * lagrange_1d(points, j, yq[q]) for q in 1:Q]
+
+    #         coeffs[:, k] = sum(wq[q] * fvals[q] * φ_vals[q] for q in 1:Q)
+    #     end
+    # end
+
+    # return coeffs
 end
+
 
 
 """
@@ -144,7 +256,7 @@ Return the mass-matrix for a `dimensions`-dimensional
 tensor-product basis built up from the 1d-basis `basis`.
 """
 function massmatrix(basis, dimensions)
-    ones(1,1)
+    ones(1, 1)
 end
 
 """
@@ -166,7 +278,16 @@ end
 Return the quadrature points at the face `face` for basis `basis`.
 """
 function get_face_quadpoints(basis::Basis, face)
-    ones(1.0, 1.0)
+    points = basis.quadpoints
+    if face == left
+        return [(0.0, v) for v in points]
+    elseif face == top
+        return [(v, 1.0) for v in points]
+    elseif face == right
+        return [(1.0, v) for v in points]
+    elseif face == bottom
+        return [(v, 0.0) for v in points]
+    end
 end
 
 """
@@ -178,7 +299,25 @@ returns the coefficients of the solution evaluated at the
 quadrature nodes of the face.
 """
 function face_projection_matrix(basis, face)
-    ones(1,1)
+    face_points = get_face_quadpoints(basis, face)
+    basissize_1d = size(basis, 1)
+    idx = CartesianIndices((basissize_1d, basissize_1d))
+    return [lagrange_1d(basis.quadpoints, idx[j][1], face_points[i][1]) * lagrange_1d(basis.quadpoints, idx[j][2], face_points[i][2]) for i in 1:length(face_points), j in 1:length(idx)]
+
+    # if face == left || face == right
+    #     p2 = [lagrange_1d(basis.quadpoints, i, face_points[1][1]) for i in basissize_1d]
+    #     p2 = reshape(p2, 1, :)
+    #     p1 = [lagrange_1d(basis.quadpoints, i, x) for x in basis.quadpoints, i in 1:basissize_1d]
+    #     return kron(p2, p1)
+
+    # elseif face == top || face == bottom
+    #     p2 = [lagrange_1d(basis.quadpoints, i, face_points[1][2]) for i in basissize_1d]
+    #     p2 = reshape(p2, 1, :)
+    #     p1 = [lagrange_1d(basis.quadpoints, i, x) for x in basis.quadpoints, i in basissize_1d]
+    #     return kron(p1, p2)
+    # end
+
+
 end
 
 """
