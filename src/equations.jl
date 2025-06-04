@@ -60,6 +60,13 @@ function evaluate_boundary(eq::Equation, scenario::Equation, face, normalidx, do
 end
 
 
+#TO DO this for acoutic equation 
+function evaluate_boundary(eq::Acoustic, scenario::GaussianWave, face,normalidx, dofsface, dofsfaceneigh)
+    # dofsface and dofsfaceneigh have shape (num_2d_quadpoints, dofs)
+    # you need to set dofsfaceneigh
+end
+
+
 
 """
     get_initial_values(eq::Equation, scenario::Scenario, global_position; t=0.0) 
@@ -188,6 +195,9 @@ end
 
 include("equations/advection.jl")
 
+include("equations/acoustic.jl")
+
+
 """
     make_equation(config::Configuration)
 
@@ -196,6 +206,8 @@ Returns equation object for configuration `config`.
 function make_equation(config::Configuration)
     if config.equation_name == "advection"
         return Advection()
+    elseif config.equation_name == "acoustic"
+        return Acoustic()
     else
         error(string("Unknown equation name: ", config.equation_name))
     end
@@ -209,7 +221,12 @@ Returns scenario object for configuration `config`.
 function make_scenario(config::Configuration)
     if config.scenario_name == "planar_waves"
         return PlanarWaves()
+    elseif config.scenario_name == "SibsonScenario"
+        return SibsonScenario()
+    elseif config.scenario_name == "gaussian_wave"
+        return GaussianWave()
     else
-        error(string("Unknown scenario name: ", scenario_name))
+        error(string("Unknown scenario name: ", config.scenario_name))
     end
 end
+ 
