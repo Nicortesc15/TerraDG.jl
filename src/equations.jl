@@ -64,6 +64,12 @@ end
 function evaluate_boundary(eq::Acoustic, scenario::GaussianWave, face, normalidx, dofsface, dofsfaceneigh)
     # dofsface and dofsfaceneigh have shape (num_2d_quadpoints, dofs)
     # you need to set dofsfaceneigh
+    # must be tested
+
+    tangential_index = 3 - normalidx
+    dofsfaceneigh[:, 3:5] .= dofsface[:, 3:5]
+    dofsfaceneigh[:, normalidx] .= -dofsface[:, normalidx]
+    dofsfaceneigh[:, tangential_index] .= dofsface[:, tangential_index]
 end
 
 
