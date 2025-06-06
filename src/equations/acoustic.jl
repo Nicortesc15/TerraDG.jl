@@ -33,10 +33,10 @@ function evaluate_flux(eq::Acoustic, celldofs, cellflux)
 
 
     u = celldofs[:, s.u]
-    v = q[:, s.v]
-    p = q[:, s.p]
-    rho = q[:, s.rho]
-    K = q[:, s.K]
+    v = celldofs[:, s.v]
+    p = celldofs[:, s.p]
+    rho = celldofs[:, s.rho]
+    K = celldofs[:, s.K]
 
     # Flux in x-direction
     cellflux[1:size, s.u] .= p ./ rho
@@ -60,14 +60,26 @@ function max_eigenval(eq::Acoustic, celldata, normalidx)
     return sqrt(K / rho)
 end
 
-#TO DO this for acoutic equation 
-function evaluate_boundary(eq::Acoustic, scenario::GaussianWave, face, normalidx, dofsface, dofsfaceneigh)
-    # dofsface and dofsfaceneigh have shape (num_2d_quadpoints, dofs)
-    # you need to set dofsfaceneigh
-    # must be tested
 
-    tangential_index = 3 - normalidx
-    dofsfaceneigh[:, 3:5] .= dofsface[:, 3:5]
+"""
+   function evaluate_boundary(eq::Acoustic, scenario::GaussianWave, face, normalidx, dofsface, dofsfaceneigh)
+
+Evaluate the boundary condition, defined for equation `eq` and `scenario`, on face `face` with `normalidx`.
+Store dofs of ghost cell in `dofsfaceneigh`.
+You can use inner (face)-dofs `dofsface` to construct to boundary.
+Using wall boundary conditions for the scenario Gaussian wave. 
+"""
+
+function evaluate_boundary(eq::Acoustic, scenario::GaussianWave, face, normalidx, dofsface, dofsfaceneigh)
+    #Implementing wall boundary
+
+    # Copy scalar fields: pressure (p), density (rho), bulk modulus (K)
+    dofsfaceneigh[:, 3:5] .= dofsface[:, 3:5]  # p, rho, K
+
+    # Reflect normal velocity component (u or v)
     dofsfaceneigh[:, normalidx] .= -dofsface[:, normalidx]
+
+    # Preserve tangential velocity component
+    tangential_index = 3 - normalidx
     dofsfaceneigh[:, tangential_index] .= dofsface[:, tangential_index]
 end

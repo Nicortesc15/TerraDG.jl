@@ -60,7 +60,6 @@ function evaluate_boundary(eq::Equation, scenario::Equation, face, normalidx, do
 end
 
 
-
 """
     get_initial_values(eq::Equation, scenario::Scenario, global_position; t=0.0) 
 
@@ -219,8 +218,13 @@ function make_scenario(config::Configuration)
         return PlanarWaves()
     elseif config.scenario_name == "interpolation"
         return Interpolation()
+    elseif config.scenario_name == "gaussian_wave"
+        return GaussianWave()  
+    elseif config.scenario_name == "SibsonFunction"
+        return SibsonFunction()  
     else
-        error(string("Unknown scenario name: ", config.scenario_name))
+        error("Unknown scenario name: $(config.scenario_name)")
     end
 end
+
 
