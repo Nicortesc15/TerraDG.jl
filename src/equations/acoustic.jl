@@ -13,7 +13,7 @@ function is_periodic_boundary(equation::Acoustic, scenario::GaussianWave)
 end
 
 function get_initial_values(eq::Acoustic, scenario::GaussianWave, global_position; t=0.0)
-    x, y = global_position
+    x, y = global_position   
     u = 0.0
     v = 0.0
     p = exp(-100 * (x - 0.5)^2 - 100 * (y - 0.5)^2)
@@ -28,9 +28,8 @@ end
 
 function evaluate_flux(eq::Acoustic, celldofs, cellflux)
     s = AcousticShortcuts()
-    size = size(celldofs, 1)
+    n = size(celldofs, 1)   # <-- use 'n' instead of 'size'
     cellflux .= 0.0
-
 
     u = celldofs[:, s.u]
     v = celldofs[:, s.v]
@@ -39,18 +38,18 @@ function evaluate_flux(eq::Acoustic, celldofs, cellflux)
     K = celldofs[:, s.K]
 
     # Flux in x-direction
-    cellflux[1:size, s.u] .= p ./ rho
-    cellflux[1:size, s.v] .= 0.0
-    cellflux[1:size, s.p] .= K .* u
-    cellflux[1:size, s.rho] .= 0.0
-    cellflux[1:size, s.K] .= 0.0
+    cellflux[1:n, s.u] .= p ./ rho
+    cellflux[1:n, s.v] .= 0.0
+    cellflux[1:n, s.p] .= K .* u
+    cellflux[1:n, s.rho] .= 0.0
+    cellflux[1:n, s.K] .= 0.0
 
     # Flux in y-direction
-    cellflux[size+1:2*size, s.u] .= 0.0
-    cellflux[size+1:2*size, s.v] .= p ./ rho
-    cellflux[size+1:2*size, s.p] .= K .* v
-    cellflux[size+1:2*size, s.rho] .= 0.0
-    cellflux[size+1:2*size, s.K] .= 0.0
+    cellflux[n+1:2*n, s.u] .= 0.0
+    cellflux[n+1:2*n, s.v] .= p ./ rho
+    cellflux[n+1:2*n, s.p] .= K .* v
+    cellflux[n+1:2*n, s.rho] .= 0.0
+    cellflux[n+1:2*n, s.K] .= 0.0
 end
 
 function max_eigenval(eq::Acoustic, celldata, normalidx)
