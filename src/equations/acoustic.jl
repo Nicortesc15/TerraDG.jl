@@ -31,7 +31,6 @@ function evaluate_flux(eq::Acoustic, celldofs, cellflux)
     n = size(celldofs, 1)
     cellflux .= 0.0
 
-
     u = celldofs[:, s.u]
     v = celldofs[:, s.v]
     p = celldofs[:, s.p]

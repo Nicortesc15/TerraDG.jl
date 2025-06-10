@@ -7,24 +7,12 @@ Evaluate the Lagrange interpolation polynomial defined over nodal `points` with 
 at point `x`.
 """
 function lagrange_1d(points, i, x)
-    # length_points = length(points)
-    # L = 1.0
-    # xi = points[i]
-    # for j in 1:length_points
-    #     if j !=i 
-    #         L *= (x-points[j]) / (xi - points[j])
-    #     end 
-    # end  
-    # return L 
 
     # Refactor for a vectorized version
     num = x .- points
     den = points[i] .- points
     num[i], den[i] = 1, 1   #exclude i value
     return prod(num ./ den)
-
-
-
 end
 
 """
@@ -205,59 +193,39 @@ function project_to_reference_basis(fun, basis::Basis, ndofs)
     end
 
     return coeffs
-
-
-    # reshape(fun(0.5, 0.5), (1, ndofs))
-    # order = size(basis, 1)  # basis.order
-    # points = basis.quadpoints
-    # weights = basis.quadweights
-
-    # lin_idx = LinearIndices((order, order))
-    # Q = order^2
-
-    # # Setup quadrature points and weights
-    # xq = zeros(Q)
-    # yq = zeros(Q)
-    # wq = zeros(Q)
-    # idx = 1
-    # for j in 1:order
-    #     for i in 1:order
-    #         xq[idx] = points[i]
-    #         yq[idx] = points[j]
-    #         wq[idx] = weights[i] * weights[j]
-    #         idx += 1
-    #     end
-    # end
-
-    # fvals = [fun(xq[q], yq[q]) for q in 1:Q]
-
-
-    # coeffs = zeros(ndofs)
-
-    # for j in 1:order
-    #     for i in 1:order
-    #         k = lin_idx[i, j]
-
-    #         φ_vals = [lagrange_1d(points, i, xq[q]) * lagrange_1d(points, j, yq[q]) for q in 1:Q]
-
-    #         coeffs[:, k] = sum(wq[q] * fvals[q] * φ_vals[q] for q in 1:Q)
-    #     end
-    # end
-
-    # return coeffs
 end
 
-
-
-"""
-    massmatrix(basis, dimensions)
-
-Return the mass-matrix for a `dimensions`-dimensional
-tensor-product basis built up from the 1d-basis `basis`.
-"""
 function massmatrix(basis, dimensions)
-    ones(1, 1)
+    nq = length(basis.quadpoints)   # number of quadrature points in 1D
+    nb = length(basis.quadpoints)   # number of basis functions in 1D (assuming same)
+
+    # 1D mass matrix initialization
+    M1d = zeros(nb, nb)
+
+    # Compute 1D mass matrix entries
+    for i in 1:nb
+        for j in 1:nb
+            sum_val = 0.0
+            for q in 1:nq
+                xq = basis.quadpoints[q]
+                wq = basis.quadweights[q]
+                φ_i = TerraDG.lagrange_1d(basis.quadpoints, i, xq)
+                φ_j = TerraDG.lagrange_1d(basis.quadpoints, j, xq)
+                sum_val += wq * φ_i * φ_j
+            end
+            M1d[i, j] = sum_val
+        end
+    end
+
+    # Tensor product for multiple dimensions
+    M = M1d
+    for _ in 2:dimensions
+        M = kron(M, M1d)
+    end
+
+    return M
 end
+
 
 """
     derivativematrix(basis)
@@ -267,10 +235,79 @@ Multiplying this with flux-coefficients of shape
 `(dimensions * basissize_2d, ndofs)` returns the
 coefficients of the corresponding derivative.
 """
-function derivativematrix(basis)
-    zeros(1, basis.dimensions * 1)
+function derivativematrix(basis::Basis)
+    nq = length(basis.quadpoints)      # number of quad points in 1D
+    nb = length(basis)                 # number of basis functions
+
+    #total_quad_points = nq * nq        # total 2D quad points
+
+    # Allocate Dx, Dy: each maps coefficients (size nb) to values at quad points (size total_quad_points)
+    Dx = zeros(nq*nq, nb)
+    Dy = zeros(nq*nq, nb)
+
+    # For each basis function j, evaluate derivative at all quad points p
+    for j in 1:nb
+        for p_x in 1:nq
+            for p_y in 1:nq
+                p = (p_y - 1)*nq + p_x  # flatten 2D indices
+
+                xq = basis.quadpoints[p_x]
+                yq = basis.quadpoints[p_y]
+
+                Dx[p, j] = lagrange_diff_2d_x(basis.quadpoints, j, xq, yq)
+                Dy[p, j] = lagrange_diff_2d_y(basis.quadpoints, j, xq, yq)
+            end
+        end
+        return Dx, Dy 
+    end
+
+    # Concatenate Dx and Dy horizontally: size (total_quad_points, 2*nb)
+    D = hcat(Dx, Dy)
+    return D
 end
 
+# Compute the 2D tensor product of 1D quadrature weights
+function tensor_weights(basis::Basis)
+    qw = basis.quadweights
+    n = length(qw)
+
+    weights_2d = zeros(Float64, n * n)
+
+    for j in 1:n
+        for i in 1:n
+            idx = (j - 1) * n + i
+            weights_2d[idx] = qw[i] * qw[j]
+        end
+    end
+
+    return weights_2d
+end
+
+# Build the block-diagonal weight matrix for DG mass matrix integration
+function build_weight_matrix(basis::Basis, cell)
+    # Get 2D quadrature weights
+    weights_2d = tensor_weights(basis)
+    n2 = length(weights_2d)
+
+    # Cell size and Jacobian determinant
+    hx, hy = cell.size
+    detJ = hx * hy
+
+    # A is a scaling matrix from coordinate transformation
+    A = [detJ / hx, detJ / hy]
+
+    # Diagonal matrices for x and y parts
+    chi_x = Diagonal(A[1] .* weights_2d)
+    chi_y = Diagonal(A[2] .* weights_2d)
+
+    # Create block-diagonal matrix
+    zero_block = zeros(n2, n2)
+    top = hcat(chi_x, zero_block)
+    bottom = hcat(zero_block, chi_y)
+    chi = vcat(top, bottom)
+
+    return chi
+end
 
 """
     get_face_quadpoints(basis::Basis, face)
@@ -298,7 +335,8 @@ Multiplying it with coefficient vector for the right basis
 returns the coefficients of the solution evaluated at the 
 quadrature nodes of the face.
 """
-function face_projection_matrix(basis, face)
+
+function face_projection_matrix(basis, face)  
     face_points = get_face_quadpoints(basis, face)
     basissize_1d = size(basis, 1)
     idx = CartesianIndices((basissize_1d, basissize_1d))

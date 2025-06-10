@@ -1,5 +1,5 @@
 using TerraDG
 
 
-configfile = "./advection.yaml"
+configfile = "./advection.yaml" , "./acoustic.yaml" , "./sibson.yaml" 
 TerraDG.main(configfile)
