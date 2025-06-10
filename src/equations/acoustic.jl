@@ -28,7 +28,7 @@ end
 
 function evaluate_flux(eq::Acoustic, celldofs, cellflux)
     s = AcousticShortcuts()
-    size = size(celldofs, 1)
+    n = size(celldofs, 1)
     cellflux .= 0.0
 
 
@@ -39,24 +39,24 @@ function evaluate_flux(eq::Acoustic, celldofs, cellflux)
     K = celldofs[:, s.K]
 
     # Flux in x-direction
-    cellflux[1:size, s.u] .= p ./ rho
-    cellflux[1:size, s.v] .= 0.0
-    cellflux[1:size, s.p] .= K .* u
-    cellflux[1:size, s.rho] .= 0.0
-    cellflux[1:size, s.K] .= 0.0
+    cellflux[1:n, s.u] .= p ./ rho
+    cellflux[1:n, s.v] .= 0.0
+    cellflux[1:n, s.p] .= K .* u
+    cellflux[1:n, s.rho] .= 0.0
+    cellflux[1:n, s.K] .= 0.0
 
     # Flux in y-direction
-    cellflux[size+1:2*size, s.u] .= 0.0
-    cellflux[size+1:2*size, s.v] .= p ./ rho
-    cellflux[size+1:2*size, s.p] .= K .* v
-    cellflux[size+1:2*size, s.rho] .= 0.0
-    cellflux[size+1:2*size, s.K] .= 0.0
+    cellflux[n+1:end, s.u] .= 0.0
+    cellflux[n+1:end, s.v] .= p ./ rho
+    cellflux[n+1:end, s.p] .= K .* v
+    cellflux[n+1:end, s.rho] .= 0.0
+    cellflux[n+1:end, s.K] .= 0.0
 end
 
 function max_eigenval(eq::Acoustic, celldata, normalidx)
-    q = celldata[1, :]
-    rho = q[4]
-    K = q[5]
+    s = AcousticShortcuts()
+    rho = celldata[1, s.rho]
+    K = celldata[1, s.K]
     return sqrt(K / rho)
 end
 

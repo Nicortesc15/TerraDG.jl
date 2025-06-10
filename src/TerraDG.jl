@@ -120,11 +120,11 @@ function main(configfile::String)
 
     plotter = VTKPlotter(eq, scenario, grid, filename)
 
-    grid.time = 0
-    evaluate_error(eq, scenario, grid, grid.time)
-    plot(plotter)
-    save(plotter)
-    return 0
+    # grid.time = 0
+    # evaluate_error(eq, scenario, grid, grid.time)
+    # plot(plotter)
+    # save(plotter)
+    # return 0
 
     grid.time = 0
     timestep = 0

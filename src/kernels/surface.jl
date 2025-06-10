@@ -69,8 +69,10 @@ Result is stored in `dofsface` and `fluxface`.
 Projection matrices are stored in `globals`.
 """
 function project_to_faces(globals, dofs, flux, dofsface, fluxface, face)
-    dofsface .= dofs
-    fluxface .= flux
+    dofsface .= globals.project_dofs_to_face[face] * dofs
+    n = size(dofs, 1)
+    fluxface[1:n, :] .= globals.project
+    #continution here
 end
 
 """
