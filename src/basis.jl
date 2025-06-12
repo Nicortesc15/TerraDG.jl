@@ -236,33 +236,21 @@ Multiplying this with flux-coefficients of shape
 coefficients of the corresponding derivative.
 """
 function derivativematrix(basis::Basis)
-    nq = length(basis.quadpoints)      # number of quad points in 1D
-    nb = length(basis)                 # number of basis functions
 
-    #total_quad_points = nq * nq        # total 2D quad points
+    nb = length(basis)
+    basis_size_1d = size(basis, 1)
+    nq = length(basis.quadpoints)
+    D = zeros(nb, basis.dimensions * nq^basis.dimensions)
+    lin_idx = LinearIndices((basis_size_1d, basis_size_1d))
 
-    # Allocate Dx, Dy: each maps coefficients (size nb) to values at quad points (size total_quad_points)
-    Dx = zeros(nq*nq, nb)
-    Dy = zeros(nq*nq, nb)
+    for idx_l in CartesianIndices((basis_size_1d, basis_size_1d))
+        for idx_q in CartesianIndices((nq, nq))
 
-    # For each basis function j, evaluate derivative at all quad points p
-    for j in 1:nb
-        for p_x in 1:nq
-            for p_y in 1:nq
-                p = (p_y - 1)*nq + p_x  # flatten 2D indices
-
-                xq = basis.quadpoints[p_x]
-                yq = basis.quadpoints[p_y]
-
-                Dx[p, j] = lagrange_diff_2d_x(basis.quadpoints, j, xq, yq)
-                Dy[p, j] = lagrange_diff_2d_y(basis.quadpoints, j, xq, yq)
-            end
+            D[lin_idx[idx_l], lin_idx[idx_q]] = lagrange_diff(basis.quadpoints, idx_l[1], basis.quadpoints[idx_q[1]]) * lagrange_1d(basis.quadpoints, idx_l[2], basis.quadpoints[idx_q[2]])
+            D[lin_idx[idx_l], nq^basis.dimensions+lin_idx[idx_q]] = lagrange_diff(basis.quadpoints, idx_l[2], basis.quadpoints[idx_q[2]]) * lagrange_1d(basis.quadpoints, idx_l[1], basis.quadpoints[idx_q[1]])
         end
-        return Dx, Dy 
     end
 
-    # Concatenate Dx and Dy horizontally: size (total_quad_points, 2*nb)
-    D = hcat(Dx, Dy)
     return D
 end
 
@@ -336,7 +324,7 @@ returns the coefficients of the solution evaluated at the
 quadrature nodes of the face.
 """
 
-function face_projection_matrix(basis, face)  
+function face_projection_matrix(basis, face)
     face_points = get_face_quadpoints(basis, face)
     basissize_1d = size(basis, 1)
     idx = CartesianIndices((basissize_1d, basissize_1d))
