@@ -50,9 +50,9 @@ struct GlobalMatrices
         reference_massmatrix_face = massmatrix(basis, dimensions - 1)
         reference_derivative_matrix = derivativematrix(basis)
 
-        Dx, Dy = derivativematrix(basis)
-        reference_derivative_matrix_x = Dx
-        reference_derivative_matrix_y = Dy
+        # Dx, Dy = derivativematrix(basis)
+        # reference_derivative_matrix_x = Dx
+        # reference_derivative_matrix_y = Dy
         weights_2d = tensor_weights(basis)
 
         filter_matrix = evaluate_filter_matrix(filter, basis)

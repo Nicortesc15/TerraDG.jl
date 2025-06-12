@@ -255,47 +255,47 @@ function derivativematrix(basis::Basis)
 end
 
 # Compute the 2D tensor product of 1D quadrature weights
-function tensor_weights(basis::Basis)
-    qw = basis.quadweights
-    n = length(qw)
+# function tensor_weights(basis::Basis)
+#     qw = basis.quadweights
+#     n = length(qw)
 
-    weights_2d = zeros(Float64, n * n)
+#     weights_2d = zeros(Float64, n * n)
 
-    for j in 1:n
-        for i in 1:n
-            idx = (j - 1) * n + i
-            weights_2d[idx] = qw[i] * qw[j]
-        end
-    end
+#     for j in 1:n
+#         for i in 1:n
+#             idx = (j - 1) * n + i
+#             weights_2d[idx] = qw[i] * qw[j]
+#         end
+#     end
 
-    return weights_2d
-end
+#     return weights_2d
+# end
 
-# Build the block-diagonal weight matrix for DG mass matrix integration
-function build_weight_matrix(basis::Basis, cell)
-    # Get 2D quadrature weights
-    weights_2d = tensor_weights(basis)
-    n2 = length(weights_2d)
+# # Build the block-diagonal weight matrix for DG mass matrix integration
+# function build_weight_matrix(basis::Basis, cell)
+#     # Get 2D quadrature weights
+#     weights_2d = tensor_weights(basis)
+#     n2 = length(weights_2d)
 
-    # Cell size and Jacobian determinant
-    hx, hy = cell.size
-    detJ = hx * hy
+#     # Cell size and Jacobian determinant
+#     hx, hy = cell.size
+#     detJ = hx * hy
 
-    # A is a scaling matrix from coordinate transformation
-    A = [detJ / hx, detJ / hy]
+#     # A is a scaling matrix from coordinate transformation
+#     A = [detJ / hx, detJ / hy]
 
-    # Diagonal matrices for x and y parts
-    chi_x = Diagonal(A[1] .* weights_2d)
-    chi_y = Diagonal(A[2] .* weights_2d)
+#     # Diagonal matrices for x and y parts
+#     chi_x = Diagonal(A[1] .* weights_2d)
+#     chi_y = Diagonal(A[2] .* weights_2d)
 
-    # Create block-diagonal matrix
-    zero_block = zeros(n2, n2)
-    top = hcat(chi_x, zero_block)
-    bottom = hcat(zero_block, chi_y)
-    chi = vcat(top, bottom)
+#     # Create block-diagonal matrix
+#     zero_block = zeros(n2, n2)
+#     top = hcat(chi_x, zero_block)
+#     bottom = hcat(zero_block, chi_y)
+#     chi = vcat(top, bottom)
 
-    return chi
-end
+#     return chi
+# end
 
 """
     get_face_quadpoints(basis::Basis, face)
