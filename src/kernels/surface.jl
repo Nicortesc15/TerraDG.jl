@@ -71,7 +71,10 @@ Projection matrices are stored in `globals`.
 function project_to_faces(globals, dofs, flux, dofsface, fluxface, face)
     P = globals.project_dofs_to_face[face]
     dofsface .= P * dofs
-    fluxface .= vcat(P, P) * flux  # Assumes flux has x and y stacked vertically
+    n = size(dofsface, 1)
+    m = size(dofs, 1)
+    fluxface[1:n, :] .= P * flux[1:m, :]
+    fluxface[n+1:end, :] .= P * flux[m+1:end, :]
 end
 
 """
