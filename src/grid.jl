@@ -5,7 +5,7 @@ Regular faces are faces that have another cell as neighbor.
 Boundary faces are faces on the boundary, i.e., where we need
 to construct a solution at each timestep.
 """
-@enum FaceType regular=1 boundary=2
+@enum FaceType regular = 1 boundary = 2
 
 """
     struct Cell
@@ -22,8 +22,8 @@ data arrays.
 struct Cell
     center::Array{Float64,1}
     size::Array{Float64,1}
-    neighbors::Array{Cell, 1}
-    facetypes::Array{FaceType, 1}
+    neighbors::Array{Cell,1}
+    facetypes::Array{FaceType,1}
     dataidx::Int64
 end
 
@@ -36,7 +36,7 @@ about the whole simulation.
 mutable struct Grid
     basis::Basis
     cells::Array{Cell,1}
-    size::Array{Float64, 1}
+    size::Array{Float64,1}
     dofs::Array{Float64,3}
     flux::Array{Float64,3}
     maxeigenval::Float64
@@ -50,7 +50,7 @@ end
 as long as the same order is used everywhere.
 Using the wrong order leads to very hard bugs!
 """
-@enum Face left=1 top=2 right=3 bottom=4
+@enum Face left = 1 top = 2 right = 3 bottom = 4
 
 """
     get_neighbor(eq, scenario, index, maxindex, offset)
@@ -103,17 +103,17 @@ function make_mesh(eq, scenario, gridsize_1d, cellsize, offset)
     cells = Array{Cell,1}(undef, (gridsize))
     linear_grid_index = LinearIndices((gridsize_1d, gridsize_1d))
     for i in CartesianIndices((gridsize_1d, gridsize_1d))
-            center = offset + [i[1], i[2]] .* cellsize - cellsize ./ 2
-            neighbors = Array{Cell,1}(undef, 4)
-            facetypes = Array{FaceType,1}(undef, 4)
-            cells[linear_grid_index[i]] = Cell(center, cellsize, neighbors, facetypes, linear_grid_index[i])
+        center = offset + [i[1], i[2]] .* cellsize - cellsize ./ 2
+        neighbors = Array{Cell,1}(undef, 4)
+        facetypes = Array{FaceType,1}(undef, 4)
+        cells[linear_grid_index[i]] = Cell(center, cellsize, neighbors, facetypes, linear_grid_index[i])
     end
     # init neighbors
     for i in CartesianIndices((gridsize_1d, gridsize_1d))
         # Order: Left, Top, Right, Bottom
         lin_i = linear_grid_index[i]
-        offsets = [ (-1, 0), (0, 1), (1, 0), (0, -1) ]
-        for j=1:4
+        offsets = [(-1, 0), (0, 1), (1, 0), (0, -1)]
+        for j = 1:4
             offset = offsets[j]
             neighbor, facetype = get_neighbor(eq, scenario, i, (gridsize_1d, gridsize_1d), offset)
             cells[lin_i].neighbors[j] = cells[linear_grid_index[neighbor]]
@@ -135,7 +135,7 @@ function make_grid(eq::Equation, scenario::Scenario, gridsize_1d, size, order)
     dofs = Array{Float64,3}(undef, (order * order, get_ndofs(eq), gridsize))
     flux = similar(dofs, order^2 * 2, get_ndofs(eq), gridsize)
     cellsize = size ./ gridsize_1d
-    cells = make_mesh(eq, scenario, gridsize_1d, cellsize, [0.0,0.0])
+    cells = make_mesh(eq, scenario, gridsize_1d, cellsize, [0.0, 0.0])
     basis = Basis(order, 2)
     Grid(basis, cells, size, dofs, flux, -1.0, 0.0)
 end
@@ -147,9 +147,9 @@ Returns a grid for configuration `config`, equation `eq` and scenario `scenario`
 """
 function make_grid(config::Configuration, eq::Equation, scenario::Scenario)
     make_grid(eq,
-        scenario, 
-        config.grid_elements, 
-        config.physicalsize, 
+        scenario,
+        config.grid_elements,
+        config.physicalsize,
         config.order)
 end
 
@@ -175,7 +175,7 @@ Returns the reference (local) positon for global coordinates
 `coordinate_global` for a cell with center `cellcenter` and size `cellsize`.
 """
 function localposition(cell::Cell, coordinate_global)
-    coordinate_reference = 1 ./cell.size .* (coordinate_global .- cell.center + 0.5 .* cell.size)
+    coordinate_reference = 1 ./ cell.size .* (coordinate_global .- cell.center + 0.5 .* cell.size)
     if minimum(coordinate_reference) < 0.0 || maximum(coordinate_reference) > 1.0
         throw(BoundsError())
     end
@@ -189,7 +189,7 @@ Returns the volume of a quad `cell`.
 In 2D, it returns the area.
 """
 function volume(cell::Cell)
-    @assert all(y->y==cell.size[1], cell.size)
+    @assert all(y -> y == cell.size[1], cell.size)
     prod(cell.size)
 end
 
@@ -200,9 +200,9 @@ Returns the area of a quad `cell`.
 In 1D, it returns the side-length.
 """
 function area(cell::Cell)
-    @assert all(y->y==cell.size[1], cell.size)
+    @assert all(y -> y == cell.size[1], cell.size)
     area = 1.0
-    for i=2:length(cell.size)
+    for i = 2:length(cell.size)
         area *= cell.size[i]
     end
     area
@@ -216,4 +216,23 @@ Returns the inverse Jacobian of a quad cell of size
 """
 function inverse_jacobian(cell::Cell)
     Diagonal(1 ./ cell.size)
+end
+
+"""
+    face_length(cell::Cell, normalidx::Int)
+
+Returns the measure (length, area, etc.) of a face of the cell that is normal to direction `normalidx`.
+
+- In 1D: returns the length of the cell (same as cell size).
+- In 2D: returns the length of the face orthogonal to x or y.
+- In 3D: returns the area of the face orthogonal to x, y, or z.
+"""
+function face_length(cell::Cell, normalidx::Int)
+    @assert 1 ≤ normalidx ≤ length(cell.size) "normalidx out of bounds"
+
+    # Dimensions orthogonal to the face normal
+    orthogonal_dims = filter(i -> i != normalidx, 1:length(cell.size))
+
+    # Product of the sizes in the orthogonal directions
+    return prod(cell.size[i] for i in orthogonal_dims)
 end

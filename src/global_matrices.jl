@@ -38,8 +38,9 @@ struct GlobalMatrices
 
         # TODO: Implement
         project_dofs_to_face = Dict(f => face_projection_matrix(basis, f) for f in faces)
-        project_flux_to_face = Dict(f => ones(1, 2) for f in faces)
-        project_dofs_from_face = Dict(f => ones(1, 1) for f in faces)
+        project_flux_to_face = Dict(f => face_projection_matrix(basis, f) for f in faces) # this only applies if the flux is linear, the right way should be to evaluate the flux on the projected dofs on the face (non linear)
+        project_dofs_from_face = Dict(f => transpose(project_dofs_to_face[f]) for f in faces)  # this is the transpose of face_projection_matrix
+
 
         # TODO: Implement
         basissize_1d = size(basis, 1)

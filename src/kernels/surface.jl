@@ -69,10 +69,9 @@ Result is stored in `dofsface` and `fluxface`.
 Projection matrices are stored in `globals`.
 """
 function project_to_faces(globals, dofs, flux, dofsface, fluxface, face)
-    dofsface .= globals.project_dofs_to_face[face] * dofs
-    n = size(dofs, 1)
-    fluxface[1:n, :] .= globals.project
-    #continution here
+    P = globals.project_dofs_to_face[face]
+    dofsface .= P * dofs
+    fluxface .= vcat(P, P) * flux  # Assumes flux has x and y stacked vertically
 end
 
 """
@@ -88,16 +87,16 @@ function evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
 
     buffers.numericalflux .= 0
 
-    maxeigenval = rusanov(eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[1], normalidx, normalsign, buffers.numericalflux)
+    maxeigenval = rusanov(eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[normalidx], normalidx, normalsign, buffers.numericalflux)
 
     # Scale the numericalflux by the area
-    buffers.numericalflux_scaled .= area(cell) .* buffers.numericalflux
+    buffers.numericalflux_scaled .= face_length(cell, normalidx) .* (Diagonal(globals.quadweights_nd) * buffers.numericalflux)
 
     # TODO Modify celldu with update from face integral
 
     # Project numerical flux on face back into cell using transpose(P)
     P = globals.project_dofs_from_face[face]  # Assuming you store face projection matrices like this
-    r = normalsign .* transpose(P) * buffers.numericalflux_scaled
+    r = normalsign .* P * buffers.numericalflux_scaled
     celldu .-= r
     maxeigenval
 end
