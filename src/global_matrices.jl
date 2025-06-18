@@ -22,10 +22,6 @@ struct GlobalMatrices
     reference_massmatrix_face::Array{Float64,2}
     reference_massmatrix_cell::Array{Float64,2}
     reference_derivative_matrix::Array{Float64,2}
-    # reference_derivative_matrix_x::Array{Float64,2}
-    # reference_derivative_matrix_y::Array{Float64,2}
-    # weights_2d::Vector{Float64}
-
 
     filter_matrix::Array{Float64,2}
 
@@ -50,14 +46,7 @@ struct GlobalMatrices
         reference_massmatrix_cell = massmatrix(basis, dimensions)
         reference_massmatrix_face = massmatrix(basis, dimensions - 1)
         reference_derivative_matrix = derivativematrix(basis)
-
-        # Dx, Dy = derivativematrix(basis)
-        # reference_derivative_matrix_x = Dx
-        # reference_derivative_matrix_y = Dy
-        # weights_2d = tensor_weights(basis)
-
         filter_matrix = evaluate_filter_matrix(filter, basis)
-
 
 
 

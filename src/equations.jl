@@ -187,9 +187,55 @@ macro declare_dofs(eq, dof_names, num_params=0)
     end
 end
 
+#Cell flux average 
+
+
+
+function cell_average(eq::Equation,normalsigns)
+    a_current = 0.0
+    a_left = 0.0 
+    a_right = 0.0
+    a_top = 0.0
+    a_bottom = 0.0  
+    for (q,w) in zip (basis.quadpoints, basis.quadweights)
+        if normalsigns = -1
+        u_q = evaluate_basis(basis, coeffs, q)
+        a_left += w * u_q
+        elseif normalsigns = 1 
+        u_q = evaluate_basis(basis, coeffs, q)
+        a_right += w * u_q
+
+        
+end
+
+normalsigns = Dict(left => -1, right => 1, top => 1, bottom => -1)
+
+function cell_average(basis, coeffs)
+    a = 0.0
+    for (q, w) in zip(basis.quadpoints, basis.weights)
+        u_q = evaluate_basis(basis, coeffs, q)
+        a += w * u_q
+    end
+    return a
+end
+
+"""
+    function minmod_limiter(equation::Equation, scenario::Scenario)
+It returns the slope with the smallest absolute value with the correct sign. If the slopes have
+different signs, we are at a local maximum/minimum and return a slope of 0. Otherwise we
+use the limited slope
+s∗= minmod (s1,s2,s3).
+"""
+function minmod_limiter(equation::Equation, scenario::Scenario)
+    false
+end
+
+
 include("equations/advection.jl")
 include("equations/sibson.jl")
 include("equations/acoustic.jl")
+include("equations/euler.jl")
+
 
 """
     make_equation(config::Configuration)
@@ -203,6 +249,8 @@ function make_equation(config::Configuration)
         return Sibson()
     elseif config.equation_name == "acoustic"
         return Acoustic()
+    elseif config.equation_name == "euler"
+        return Euler()
     else
         error(string("Unknown equation name: ", config.equation_name))
     end
@@ -221,7 +269,11 @@ function make_scenario(config::Configuration)
     elseif config.scenario_name == "gaussian_wave"
         return GaussianWave()  
     elseif config.scenario_name == "SibsonFunction"
-        return SibsonFunction()  
+        return SibsonFunction() 
+    elseif config.scenario_name == "EulerGaussian"
+        return EulerGaussian() 
+    elseif config.scenario_name == "EulerSodShockTube"
+        return EulerSodShockTube() 
     else
         error("Unknown scenario name: $(config.scenario_name)")
     end
