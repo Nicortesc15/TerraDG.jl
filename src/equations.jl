@@ -187,37 +187,6 @@ macro declare_dofs(eq, dof_names, num_params=0)
     end
 end
 
-#Cell flux average 
-
-
-
-function cell_average(eq::Equation,normalsigns)
-    a_current = 0.0
-    a_left = 0.0 
-    a_right = 0.0
-    a_top = 0.0
-    a_bottom = 0.0  
-    for (q,w) in zip (basis.quadpoints, basis.quadweights)
-        if normalsigns = -1
-        u_q = evaluate_basis(basis, coeffs, q)
-        a_left += w * u_q
-        elseif normalsigns = 1 
-        u_q = evaluate_basis(basis, coeffs, q)
-        a_right += w * u_q
-
-        
-end
-
-normalsigns = Dict(left => -1, right => 1, top => 1, bottom => -1)
-
-function cell_average(basis, coeffs)
-    a = 0.0
-    for (q, w) in zip(basis.quadpoints, basis.weights)
-        u_q = evaluate_basis(basis, coeffs, q)
-        a += w * u_q
-    end
-    return a
-end
 
 """
     function minmod_limiter(equation::Equation, scenario::Scenario)
@@ -270,9 +239,9 @@ function make_scenario(config::Configuration)
         return GaussianWave()  
     elseif config.scenario_name == "SibsonFunction"
         return SibsonFunction() 
-    elseif config.scenario_name == "EulerGaussian"
+    elseif config.scenario_name == "Euler_Gaussian"
         return EulerGaussian() 
-    elseif config.scenario_name == "EulerSodShockTube"
+    elseif config.scenario_name == "Euler_SodShock_Tube"
         return EulerSodShockTube() 
     else
         error("Unknown scenario name: $(config.scenario_name)")

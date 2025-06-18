@@ -1,0 +1,18 @@
+simulation:
+  end_time: 1.0
+  grid_elements: 100
+  grid_size: 1.0
+
+solver:
+  order: 1
+  courant: 0.5
+  timeintegrator: Euler
+
+equation:
+  equation: euler
+  scenario: Euler_SodShock_Tube
+
+output:
+  start: 0 #s
+  step: 0.1 #s
+
