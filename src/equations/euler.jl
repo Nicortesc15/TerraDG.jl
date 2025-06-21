@@ -1,3 +1,5 @@
+include("../grid.jl")
+
 struct Euler <: Equation end
 
 @declare_dofs Euler [:ρ, :ρu, :ρv, :ρE]
@@ -19,7 +21,7 @@ function get_initial_values(::Euler, ::EulerGaussian, global_position; t = 0.0)
     ρ = 1.0
     ρE = evaluate_energy(Euler(), ρu, ρv, ρ, p)
 
-    return [ρ, ρu, ρv, ρE]  
+    return [ρ, ρu, ρv, ρE] 
 end
 
 function is_analytical_solution(::Euler, ::EulerGaussian)
@@ -103,7 +105,8 @@ function get_initial_values(::Euler, ::EulerSodShockTube, global_position; t = 0
     ρv = 0.0
     ρE = evaluate_energy(Euler(), ρu, ρv, ρ, p)
 
-    return [ρu, ρv, ρ, ρE]
+
+    return [ρ, ρu, ρv, ρE]
 end
 
 function is_analytical_solution(::Euler, ::EulerSodShockTube)
@@ -133,3 +136,119 @@ function evaluate_boundary(eq::Euler, scenario::EulerSodShockTube, face, normali
     dofsfaceneigh[:, tangential_index] .= dofsface[:, tangential_index]
 end
 
+
+#Getting cell averages and then creating the limiter 
+
+#CHECK THIS
+#faces = [:left, :top, :right, :bottom] 
+
+
+# Computing cell average function
+function cell_average(basis, coeffs; face = nothing)
+    a = zeros(size(coeffs, 2))
+    b = zeros(size(coeffs, 2))
+    c = zeros(size(coeffs, 2))
+
+    if face === nothing 
+        quadpoints = basis.quadpoints
+        quadweights = basis.quadweights
+    else 
+        quadpoints = basis.quadpoints[face]
+        quadweights = basis.quadweights[face]
+    end
+
+    for (q, w) in zip(quadpoints, quadweights)
+        x, y = q
+        u_q = evaluate_basis(basis, coeffs, q)
+        a .+= w * u_q
+        b .+= (1/12) * (x - 0.5) * u_q
+        c .+= (1/12) * (y + 0.5) * u_q
+    end
+    return a, b, c
+end
+
+
+# Fix neighbor access by enum Face
+@enum Face left=1 top=2 right=3 bottom=4
+
+# Helper to get valid neighbor index or nothing
+function get_neighbor_index(cell, face)
+    idx = cell.neighbors[face]
+    return idx > 0 ? idx : nothing
+end
+
+# Fix get_slopes_x using Face enum and get_neighbor_index
+function get_slopes_x(cells, basis, i)
+    a0, b0, c0 = cell_average(basis, cells[i].coeffs)
+    
+    left_idx = get_neighbor_index(cells[i], Face.left)
+    right_idx = get_neighbor_index(cells[i], Face.right)
+    
+    a_left = left_idx === nothing ? a0 : cell_average(basis, cells[left_idx].coeffs)[1]
+    a_right = right_idx === nothing ? a0 : cell_average(basis, cells[right_idx].coeffs)[1]
+    
+    dx = cells[i].size[1]
+    
+    s1 = b0 / dx
+    s2 = (a0 - a_left) / dx
+    s3 = (a_right - a0) / dx
+    
+    return s1, s2, s3
+end
+
+function get_slopes_y(cells, basis, i)
+    a0, b0, c0 = cell_average(basis, cells[i].coeffs)
+    
+    # Ensure neighbors keys are correct symbols
+    bottom_idx = get(cells[i].neighbors, :bottom, nothing)
+    top_idx = get(cells[i].neighbors, :top, nothing)
+    
+    # Get neighbors' averages or fallback
+    a_bottom = bottom_idx === nothing ? a0 : cell_average(basis, cells[bottom_idx].coeffs)[1]
+    a_top = top_idx === nothing ? a0 : cell_average(basis, cells[top_idx].coeffs)[1]
+    
+    dy = cells[i].size[2]
+    if dy == 0
+        error("Cell height (dy) is zero at cell index $i")
+    end
+    
+    s1 = c0 / dy
+    s2 = (a0 - a_bottom) / dy
+    s3 = (a_top - a0) / dy
+    
+    return s1, s2, s3
+end
+
+# Minmod function
+function minmod(s1, s2, s3)
+    result = similar(s1)
+    for i in eachindex(s1)
+        if sign(s1[i]) == sign(s2[i]) && sign(s2[i]) == sign(s3[i])
+            result[i] = sign(s1[i]) * minimum(abs.([s1[i], s2[i], s3[i]]))
+        else
+            result[i] = 0.0
+        end
+    end
+    return result
+end
+
+
+
+function apply_slope_limiter(cells, basis, i)
+    a, b, c = cell_average(basis, cells[i].coeffs)
+    s1x, s2x, s3x = get_slopes_x(cells, basis, i)
+    s1y, s2y, s3y = get_slopes_y(cells, basis, i)   
+
+
+    #Limiting the slopes 
+    sx = minmod(s1x, s2x, s3x)
+    sy = minmod(s1y, s2y, s3y) 
+     if norm(sx) < norm(s1x) || norm(sy) < norm(s1y)
+        cell = cells[i]
+        center_x, center_y = cell.center
+        for (j, node) in enumerate(basis.nodes)
+            x_phys, y_phys = globalposition(cell, node)
+            cells[i].coeffs[:, j] .= a .+ sx .* (x_phys - center_x) .+ sy .* (y_phys - center_y)
+        end
+    end
+end 

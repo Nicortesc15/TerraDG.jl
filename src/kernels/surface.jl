@@ -53,7 +53,7 @@ function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign
     stop = normalidx * n_nodes
 
     f_left = flux[start:stop, :]
-    f_right = fluxneigh[start:stop, :] 
+    f_right = fluxneigh[start:stop, :]
 
     numericalflux[:, :] .= 0.5 .* (f_left + f_right) + 0.5 * maxeigenval * normalsign .* (dofs .- dofsneigh)
 

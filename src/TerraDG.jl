@@ -17,92 +17,6 @@ include("plotters.jl")
 include("error_writer.jl")
 include("global_matrices.jl")
 
-# Computing cell average function
-function cell_average(basis, coeffs)
-    a = zeros(size(coeffs, 2))
-    b = zeros(size(coeffs, 2))
-    c = zeros(size(coeffs, 2))
-    
-    for (q, w) in zip(basis.quadpoints, basis.quadweights)
-        x, y = q
-        u_q = evaluate_basis(basis, coeffs, q)
-        a .+= w * u_q
-        b .+= (1/12) * (x - 0.5) * u_q
-        c .+= (1/12) * (y + 0.5) * u_q
-    end
-    return a, b, c
-end
-
-# Calculating average for neighbor
-function get_neighbor_average(cells::Vector{CellData}, basis::Basis, cell::Cell, dir::Symbol)
-    face_map = Dict(:left => 1, :top => 2, :right => 3, :bottom => 4)
-    face_idx = face_map[dir]
-    neighbor_cell = cell.neighbors[face_idx]
-    if neighbor_cell === nothing || neighbor_cell.dataidx == 0
-        return cell_average(basis, cells[cell.dataidx].coeffs)
-    else
-        neighbor_idx = neighbor_cell.dataidx
-        return cell_average(basis, cells[neighbor_idx].coeffs)
-    end
-end
-
-# Calculating slopes in x-direction
-function get_slopes(cells, basis, i)
-    a0, b0, c0 = cell_average(basis, cells[i].coeffs)
-    a_left, _, _ = get_neighbor_average(cells, basis, cells[i], :left)
-    a_right, _, _ = get_neighbor_average(cells, basis, cells[i], :right)
-    dx = cells[i].size[1]
-    s1 = b0 / dx
-    s2 = (a0 - a_left) / dx
-    s3 = (a_right - a0) / dx
-    return s1, s2, s3
-end
-
-# You will also need to define get_slopes_y similarly (assuming your code has it)
-function get_slopes_y(cells, basis, i)
-    a0, b0, c0 = cell_average(basis, cells[i].coeffs)
-    a_bottom, _, _ = get_neighbor_average(cells, basis, cells[i], :bottom)
-    a_top, _, _ = get_neighbor_average(cells, basis, cells[i], :top)
-    dy = cell.size[2]
-    s1 = c0 / dy
-    s2 = (a0 - a_bottom) / dy
-    s3 = (a_top - a0) / dy
-    return s1, s2, s3
-end
-
-# Minmod function
-function minmod(s1, s2, s3)
-    result = zero(s1)
-    for i in eachindex(s1)
-        if sign(s1[i]) == sign(s2[i]) == sign(s3[i])
-            result[i] = sign(s1[i]) * minimum(abs.([s1[i], s2[i], s3[i]]))
-        else
-            result[i] = 0.0
-        end
-    end
-    return result
-end
-
-# Function to apply the slope limiter 
-function apply_slope_limiter!(cells, basis, i)
-    a, b, c = cell_average(basis, cells[i].coeffs)
-    s1x, s2x, s3x = get_slopes(cells, basis, i)
-    s1y, s2y, s3y = get_slopes_y(cells, basis, i)  
-
-    # Limited slopes
-    sx = minmod(s1x, s2x, s3x)
-    sy = minmod(s1y, s2y, s3y)
-
-    # If limited slope smaller, rebuild solution with limited slopes
-    if norm(sx) < norm(s1x) || norm(sy) < norm(s1y)
-        cell = cells[i]
-        center_x, center_y = cell_center(cell)  
-        for (j, node) in enumerate(basis.nodes)
-            x_phys, y_phys = reference_to_physical(cell, node)  # you must implement this
-            cells[i].coeffs[:, j] .= a .+ sx .* (x_phys - center_x) .+ sy .* (y_phys - center_y)
-        end
-    end
-end
 
 # Evaluate right-hand-side function
 function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
@@ -160,6 +74,7 @@ end
 # Main simulation driver function
 function main(configfile::String)
     config = Configuration(configfile)
+    limiter_name = config.limiter_name
     filter = make_filter(config)
     eq = make_equation(config)
     scenario = make_scenario(config)
@@ -194,11 +109,12 @@ function main(configfile::String)
             step(integrator, grid, dt) do du, dofs, time
                 evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
             end
-
-            # Apply slope limiter after solution update
-            for i in eachindex(grid.cells)
-                apply_slope_limiter!(grid.cells, grid.basis, i)
+            # Apply slope limiter only if limiter is "minmod" and order > 0
+            if limiter_name == "minmod" && config.order > 0 
+                for i in eachindex(grid.cells)
+                    apply_slope_limiter!(grid.cells, grid.basis, i)
             end
+        end
 
             grid.time += dt
             time_end = time()
