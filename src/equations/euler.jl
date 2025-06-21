@@ -123,28 +123,33 @@ Using wall boundary conditions for the scenario Gaussian wave.
 """
 
 function evaluate_boundary(eq::Euler, scenario::EulerSodShockTube, face, normalidx, dofsface, dofsfaceneigh)
-    #Implementing wall boundary
 
-    # Copy scalar fields: pressure (p), density (rho), bulk modulus (K)
-    dofsfaceneigh[:, 3:5] .= dofsface[:, 3:5]  # p, rho, K
 
-    # Reflect normal velocity component (u or v)
-    dofsfaceneigh[:, normalidx] .= -dofsface[:, normalidx]
+ρ = dofsface[:, 1]
+ρu = dofsface[:, 2]
+ρv = dofsface[:, 3]
+ρE = dofsface[:, 4]
 
-    # Preserve tangential velocity component
-    tangential_index = 3 - normalidx
-    dofsfaceneigh[:, tangential_index] .= dofsface[:, tangential_index]
-end
 
+dofsfaceneigh[:, 1] .= ρ
+dofsfaceneigh[:, 2] .= ρu
+dofsfaceneigh[:, 3] .= ρv
+dofsfaceneigh[:, 4] .= ρE
+
+# Reflect the normal momentum component
+dofsfaceneigh[:, normalidx + 1] .= -dofsface[:, normalidx + 1]
+end 
 
 #Getting cell averages and then creating the limiter 
 
 #CHECK THIS
-#faces = [:left, :top, :right, :bottom] 
+face = [:left, :top, :right, :bottom] 
 
 
 # Computing cell average function
-function cell_average(basis, coeffs; face = nothing)
+function cell_average(basis, coeffs) 
+    println("cell_average called")
+    println("face = ", face)
     a = zeros(size(coeffs, 2))
     b = zeros(size(coeffs, 2))
     c = zeros(size(coeffs, 2))
@@ -159,6 +164,8 @@ function cell_average(basis, coeffs; face = nothing)
 
     for (q, w) in zip(quadpoints, quadweights)
         x, y = q
+        println("quadpoints = ", quadpoints)
+        println("quadweights = ", quadweights)
         u_q = evaluate_basis(basis, coeffs, q)
         a .+= w * u_q
         b .+= (1/12) * (x - 0.5) * u_q
@@ -195,6 +202,7 @@ function get_slopes_x(cells, basis, i)
     
     return s1, s2, s3
 end
+
 
 function get_slopes_y(cells, basis, i)
     a0, b0, c0 = cell_average(basis, cells[i].coeffs)
@@ -234,21 +242,24 @@ end
 
 
 
-function apply_slope_limiter(cells, basis, i)
-    a, b, c = cell_average(basis, cells[i].coeffs)
+function apply_slope_limiter(cells, dofs, basis, i)
+    coeffs = dofs[:, :, i]
+    a, b, c = cell_average(basis, coeffs)
+
     s1x, s2x, s3x = get_slopes_x(cells, basis, i)
-    s1y, s2y, s3y = get_slopes_y(cells, basis, i)   
+    s1y, s2y, s3y = get_slopes_y(cells, basis, i)
 
-
-    #Limiting the slopes 
+    # Limiting the slopes
     sx = minmod(s1x, s2x, s3x)
-    sy = minmod(s1y, s2y, s3y) 
-     if norm(sx) < norm(s1x) || norm(sy) < norm(s1y)
+    sy = minmod(s1y, s2y, s3y)
+
+    if norm(sx) < norm(s1x) || norm(sy) < norm(s1y)
         cell = cells[i]
         center_x, center_y = cell.center
+
         for (j, node) in enumerate(basis.nodes)
             x_phys, y_phys = globalposition(cell, node)
-            cells[i].coeffs[:, j] .= a .+ sx .* (x_phys - center_x) .+ sy .* (y_phys - center_y)
+            dofs[:, j, i] .= a .+ sx .* (x_phys - center_x) .+ sy .* (y_phys - center_y)
         end
     end
-end 
+end
