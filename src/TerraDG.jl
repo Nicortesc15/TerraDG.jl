@@ -16,6 +16,7 @@ include("kernels/time.jl")
 include("plotters.jl")
 include("error_writer.jl")
 include("global_matrices.jl")
+include("kernels/limiter.jl")
 """
     evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
 Evalutes the right-hand-side of the equation `eq` for 
@@ -102,6 +103,13 @@ function main(configfile::String)
     end
 
     plotter = VTKPlotter(eq, scenario, grid, filename)
+
+    # grid.time = 0
+    # evaluate_error(eq, scenario, grid, grid.time)
+    # plot(plotter)
+    # save(plotter)
+    # return 0
+
 
     grid.time = 0
     timestep = 0
