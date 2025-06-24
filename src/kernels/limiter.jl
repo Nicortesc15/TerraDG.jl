@@ -1,8 +1,68 @@
 # Define Face enum
-@enum Face left=1 top=2 right=3 bottom=4
+@enum Face left = 1 top = 2 right = 3 bottom = 4
+
+struct SlopeLimiter
+    averages::Array{Float64,2}
+    slopes::Array{Float64,3}
+
+    function SlopeLimiter(grid::Grid)
+        # Ensure grid.dofs has at least 3 dimensions
+        ndofs = grid.dofs
+        ndofs_size = size(ndofs)
+
+        @assert length(ndofs_size) ≥ 3 "grid.dofs must have at least 3 dimensions"
+
+        nvars = ndofs_size[2]
+        ncells = ndofs_size[3]
+
+        averages = Array{Float64}(undef, nvars, ncells)
+        slopes = Array{Float64}(undef, nvars, ncells, 2)
+
+        return new(averages, slopes)
+    end
+end
+
+function cell_average(basis, dofs)
+    quadweights = basis.quadweights
+    basis_size_1d = size(basis, 1)
+    average = zeros(size(dofs, 2), size(dofs, 3))
+
+    shape = ntuple(_ -> basis_size_1d, basis.dimensions)
+    lin_idx = LinearIndices(shape)
+
+    for idx in CartesianIndices(shape)
+        w_nd = prod(quadweights[j] for j in idx)
+        average[:, :] .+= @view(dofs[lin_idx[idx], :, :]) * w_nd
+    end
+
+    return average
+end
+
+function slope_bc(basis, dofs, direction)
+    quadpoints = basis.quadpoints
+    quadweights = basis.quadweights
+    basis_size_1d = size(basis, 1)
+    slope = zeros(size(dofs, 2), size(dofs, 3))
+
+    shape = ntuple(_ -> basis_size_1d, basis.dimensions)
+    lin_idx = LinearIndices(shape)
+
+    for idx in CartesianIndices(shape)
+        w_nd = prod(quadweights[idx[j]] for j in 1:basis.dimensions)
+        slope_bc[:, :] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[direction]] * w_nd
+    end
+
+    return slope_bc
+
+
+end
+
+
+
+
 
 # Computing cell average function with optional face argument
-function cell_average(basis, coeffs; face::Union{Nothing, Face}=nothing)
+function cell_average(basis, coeffs; face::Union{Nothing,Face}=nothing)
     println("cell_average called")
     println("face = ", face)
     a = zeros(size(coeffs, 2))
@@ -22,8 +82,8 @@ function cell_average(basis, coeffs; face::Union{Nothing, Face}=nothing)
         x, y = q
         u_q = evaluate_basis(basis, coeffs, q)
         a .+= w * u_q
-        b .+= (1/12) * (x - 0.5) * u_q
-        c .+= (1/12) * (y + 0.5) * u_q
+        b .+= (1 / 12) * (x - 0.5) * u_q
+        c .+= (1 / 12) * (y + 0.5) * u_q
     end
     return a, b, c
 end
@@ -37,40 +97,40 @@ end
 # Fix get_slopes_x using Face enum and get_neighbor_index
 function get_slopes_x(cells, basis, i)
     a0, b0, c0 = cell_average(basis, cells[i].coeffs)
-    
+
     left_idx = get_neighbor_index(cells[i], Face.left)
     right_idx = get_neighbor_index(cells[i], Face.right)
-    
+
     a_left = left_idx === nothing ? a0 : cell_average(basis, cells[left_idx].coeffs)[1]
     a_right = right_idx === nothing ? a0 : cell_average(basis, cells[right_idx].coeffs)[1]
-    
+
     dx = cells[i].size[1]
-    
+
     s1 = b0 / dx
     s2 = (a0 - a_left) / dx
     s3 = (a_right - a0) / dx
-    
+
     return s1, s2, s3
 end
 
 function get_slopes_y(cells, basis, i)
     a0, b0, c0 = cell_average(basis, cells[i].coeffs)
-    
+
     bottom_idx = get_neighbor_index(cells[i], Face.bottom)
     top_idx = get_neighbor_index(cells[i], Face.top)
-    
+
     a_bottom = bottom_idx === nothing ? a0 : cell_average(basis, cells[bottom_idx].coeffs)[1]
     a_top = top_idx === nothing ? a0 : cell_average(basis, cells[top_idx].coeffs)[1]
-    
+
     dy = cells[i].size[2]
     if dy == 0
         error("Cell height (dy) is zero at cell index $i")
     end
-    
+
     s1 = c0 / dy
     s2 = (a0 - a_bottom) / dy
     s3 = (a_top - a0) / dy
-    
+
     return s1, s2, s3
 end
 
