@@ -7,13 +7,8 @@ struct SlopeLimiter
 
     function SlopeLimiter(grid::Grid)
         # Ensure grid.dofs has at least 3 dimensions
-        ndofs = grid.dofs
-        ndofs_size = size(ndofs)
-
-        @assert length(ndofs_size) ≥ 3 "grid.dofs must have at least 3 dimensions"
-
-        nvars = ndofs_size[2]
-        ncells = ndofs_size[3]
+        nvars = size(grid.dofs, 2)
+        ncells = size(grid.dofs, 3)
 
         averages = Array{Float64}(undef, nvars, ncells)
         slopes = Array{Float64}(undef, nvars, ncells, 2)
@@ -22,40 +17,63 @@ struct SlopeLimiter
     end
 end
 
-function cell_average(basis, dofs)
+
+function linear_projection_coeff(grid::Grid, buffer::SlopeLimiter)
+    basis = grid.basis
+    dofs = grid.dofs
     quadweights = basis.quadweights
+    quadpoints = basis.quadpoints
     basis_size_1d = size(basis, 1)
-    average = zeros(size(dofs, 2), size(dofs, 3))
+    buffer.averages .= 0.0
+    buffer.slopes .= 0.0
 
     shape = ntuple(_ -> basis_size_1d, basis.dimensions)
     lin_idx = LinearIndices(shape)
 
     for idx in CartesianIndices(shape)
         w_nd = prod(quadweights[j] for j in idx)
-        average[:, :] .+= @view(dofs[lin_idx[idx], :, :]) * w_nd
+        buffer.averages[:, :] .+= @view(dofs[lin_idx[idx], :, :]) * w_nd
+        buffer.slopes[:, :, 1] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[1]] * w_nd
+        buffer.slopes[:, :, 2] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[2]] * w_nd
     end
 
-    return average
 end
 
-function slope_bc(basis, dofs, direction)
-    quadpoints = basis.quadpoints
-    quadweights = basis.quadweights
-    basis_size_1d = size(basis, 1)
-    slope = zeros(size(dofs, 2), size(dofs, 3))
+# function cell_average(buffer::SlopeLimiter, grid::Grid)
+#     basis = grid.basis
+#     dofs = grid.dofs
+#     quadweights = basis.quadweights
+#     basis_size_1d = size(basis, 1)
+#     buffer.averages .= 0.0
 
-    shape = ntuple(_ -> basis_size_1d, basis.dimensions)
-    lin_idx = LinearIndices(shape)
+#     shape = ntuple(_ -> basis_size_1d, basis.dimensions)
+#     lin_idx = LinearIndices(shape)
 
-    for idx in CartesianIndices(shape)
-        w_nd = prod(quadweights[idx[j]] for j in 1:basis.dimensions)
-        slope_bc[:, :] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[direction]] * w_nd
-    end
+#     for idx in CartesianIndices(shape)
+#         w_nd = prod(quadweights[j] for j in idx)
+#         buffer.averages[:, :] .+= @view(dofs[lin_idx[idx], :, :]) * w_nd
 
-    return slope_bc
+#     end
+# end
+
+# function slope_bc(basis, dofs, direction)
+#     quadpoints = basis.quadpoints
+#     quadweights = basis.quadweights
+#     basis_size_1d = size(basis, 1)
+#     slope = zeros(size(dofs, 2), size(dofs, 3))
+
+#     shape = ntuple(_ -> basis_size_1d, basis.dimensions)
+#     lin_idx = LinearIndices(shape)
+
+#     for idx in CartesianIndices(shape)
+#         w_nd = prod(quadweights[idx[j]] for j in 1:basis.dimensions)
+#         slope_bc[:, :] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[direction]] * w_nd
+#     end
+
+#     return slope_bc
 
 
-end
+# end
 
 
 
