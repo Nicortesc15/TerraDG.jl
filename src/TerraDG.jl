@@ -28,8 +28,10 @@ Updates `du` in place.
 function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
     buffers_face = BuffersFaceIntegral(grid.basis, get_ndofs(eq))
     buffers_volume = BuffersVolume(grid.basis, get_ndofs(eq))
+    buffers_limiting = SlopeLimiter(grid)
     nvar = get_ndofs(eq)
     reference_massmatrix = massmatrix(grid.basis, grid.basis.dimensions)
+    main_limiter(grid, buffers_limiting)
     du .= 0.0
     maxeigenval = -Inf
     ∇ = globals.reference_derivative_matrix
@@ -84,7 +86,7 @@ end
 # Main simulation driver function
 function main(configfile::String)
     config = Configuration(configfile)
-    limiter_name = config.limiter_name
+    # limiter_name = config.limiter_name
     filter = make_filter(config)
     eq = make_equation(config)
     scenario = make_scenario(config)
