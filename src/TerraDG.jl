@@ -126,12 +126,6 @@ function main(configfile::String)
             step(integrator, grid, dt) do du, dofs, time
                 evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
             end
-            # Apply slope limiter only if limiter is "minmod" and order > 0
-            if limiter_name == "minmod" && config.order > 0 
-                for i in eachindex(grid.cells)
-                    apply_slope_limiter(grid.cells, grid.dofs, grid.basis, i)
-            end
-        end
 
             grid.time += dt
             time_end = time()
