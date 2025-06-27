@@ -41,8 +41,8 @@ function main_limiter(grid::Grid, buffer::SlopeLimiter)
         sx = minmod.(s1x, s2x, s3x)
         sy = minmod.(s1y, s2y, s3y)
 
-        x_lim = isapprox.(s1x, sx, 1e-9, 1e-9)
-        y_lim = isapprox.(s1y, sy, 1e-9, 1e-9)
+        x_lim = .!isapprox.(s1x, sx, atol=1e-9, rtol=1e-9)
+        y_lim = .!isapprox.(s1y, sy, atol=1e-9, rtol=1e-9)
 
         if any(x_lim) || any(y_lim)
             for idx in CartesianIndices((size(basis, 1), size(basis, 1)))
@@ -69,7 +69,7 @@ function linear_projection_coeff(basis, dofs, buffer::SlopeLimiter)
     lin_idx = LinearIndices(shape)
 
     for idx in CartesianIndices(shape)
-        w_nd = prod(quadweights[j] for j in idx)
+        w_nd = prod(quadweights[j] for j in Tuple(idx))
         buffer.averages[:, :] .+= @view(dofs[lin_idx[idx], :, :]) * w_nd
         buffer.slopes[:, :, 1] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[1]] * w_nd
         buffer.slopes[:, :, 2] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[2]] * w_nd

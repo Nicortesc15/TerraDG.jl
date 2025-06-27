@@ -1,5 +1,3 @@
-include("../grid.jl")
-
 struct Euler <: Equation end
 
 @declare_dofs Euler [:ρu, :ρv, :ρ, :ρE]
@@ -52,7 +50,7 @@ function evaluate_flux(eq::Euler, celldofs, cellflux)
 
     u = ρu ./ ρ
     v = ρv ./ ρ
-    p = compute_pressure.(eq, ρu, ρv, ρ, ρE)
+    p = compute_pressure.(Ref(eq), ρu, ρv, ρ, ρE)
 
     # Flux in x direction
     cellflux[1:nodes, s.ρu] .= (ρu .* ρu ./ ρ) .+ p
@@ -64,7 +62,7 @@ function evaluate_flux(eq::Euler, celldofs, cellflux)
     cellflux[nodes+1:end, s.ρu] .= (ρu .* ρv) ./ ρ
     cellflux[nodes+1:end, s.ρv] .= (ρv .* ρv ./ ρ) .+ p
     cellflux[nodes+1:end, s.ρ] .= ρv
-    cellflux[nodes_1:end, s.ρE] .= v .* (ρE .+ p)
+    cellflux[nodes+1:end, s.ρE] .= v .* (ρE .+ p)
 end
 
 
@@ -78,7 +76,7 @@ function max_eigenval(eq::Euler, celldata, normalidx)
 
     u = ρu ./ ρ
     v = ρv ./ ρ
-    p = compute_pressure.(eq, ρu, ρv, ρ, ρE)
+    p = compute_pressure.(Ref(eq), ρu, ρv, ρ, ρE)
     c = sqrt.(γ .* p ./ ρ)
 
     vn = normalidx == 1 ? u : v
@@ -91,7 +89,7 @@ end
 struct EulerSodShockTube <: Scenario end
 
 function is_periodic_boundary(eq::Euler, scenario::EulerSodShockTube)
-    false
+    return false
 end
 
 function get_initial_values(eq::Euler, scenario::EulerSodShockTube, global_position; t=0.0)
