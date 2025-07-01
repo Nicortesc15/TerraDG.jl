@@ -15,6 +15,6 @@ equation:
   scenario: Euler_SodShock_Tube
 
 output:
-  start: 0 #s
+  start: 0.0 #s
   step: 0.1 #s
 
