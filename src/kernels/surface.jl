@@ -61,6 +61,35 @@ function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign
 end
 
 
+function HLL(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
+    maxeigenval_left, mineigenval_left = eigenval(eq, dofs, normalidx)
+    maxeigenval_right, mineigenval_right = eigenval(eq, dofsneigh, normalidx)
+    sr = max(maxeigenval_left, maxeigenval_right)
+    sl = min(mineigenval_left, mineigenval_right)
+
+
+    # select x or y components of the flux and fluxfaceneigh depending on normalidx to get the numericalflux
+    n_nodes = size(dofs, 1)
+    start = (normalidx - 1) * n_nodes + 1
+    stop = normalidx * n_nodes
+
+    f_left = flux[start:stop, :]
+    f_right = fluxneigh[start:stop, :]
+
+    if sl >= 0
+        numericalflux[:, :] .= f_left
+    elseif sr <= 0
+        numericalflux[:, :] .= f_right
+    else
+        numericalflux[:, :] = (sr .* f_left .- sl .* f_right .+ sl * sr .* (dofsneigh .- dofs)) ./ (sr - sl)
+    end
+
+
+    return max(abs(sl), abs(sr))
+
+
+end
+
 """
     project_to_faces(globals, dofs, flux, dofsface, fluxface, face)
 
