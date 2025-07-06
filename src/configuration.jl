@@ -10,6 +10,7 @@ struct Configuration
     filter_name::String
     filter_order::Int64
     limiter_name::String
+    flux_method::String
 
     plot_start::Float64
     plot_step::Float64
@@ -30,6 +31,7 @@ struct Configuration
         filter_name = get(config["solver"], "filter", "identity")
         filter_order = get(config["solver"], "filter_order", order)
         limiter_name = get(config["solver"], "limiter", "none")
+        flux_method = get(config["solver"], "num_flux", "rusanov")
         plot_start = config["output"]["start"]
         plot_step = config["output"]["step"]
         grid_elements = config["simulation"]["grid_elements"]
@@ -47,6 +49,7 @@ struct Configuration
             filter_name,
             filter_order,
             limiter_name,
+            flux_method,
             plot_start,
             plot_step,
             grid_elements,

@@ -25,7 +25,7 @@ collection of global matrices `globals`, update
 `du`, degrees of freedom `dofs` and grid `grid`.
 Updates `du` in place.
 """
-function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid, limiter)
+function evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, limiter)
     buffers_face = BuffersFaceIntegral(grid.basis, get_ndofs(eq))
     buffers_volume = BuffersVolume(grid.basis, get_ndofs(eq))
     nvar = get_ndofs(eq)
@@ -77,7 +77,7 @@ function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid, limiter)
                 # The error is given by the commutation error of face projection and flux!
                 evaluate_flux(eq, buffers_face.dofsfaceneigh, buffers_face.fluxfaceneigh)
             end
-            @views cureigenval = evaluate_face_integral(eq, globals, buffers_face, cell, faces[i], du[:, :, cell.dataidx])
+            @views cureigenval = evaluate_face_integral(num_flux, eq, globals, buffers_face, cell, faces[i], du[:, :, cell.dataidx])
             maxeigenval = max(maxeigenval, cureigenval)
         end
         @views du[:, :, cell.dataidx] = inv_massmatrix * @views du[:, :, cell.dataidx] #
@@ -95,6 +95,7 @@ function main(configfile::String)
     grid = make_grid(config, eq, scenario)
     integrator = make_timeintegrator(config, grid)
     limiter = make_limiter(config)
+    num_flux = make_num_flux(config)
 
     @info "Initialising global matrices"
     globals = GlobalMatrices(grid.basis, filter, grid.basis.dimensions)
@@ -129,7 +130,7 @@ function main(configfile::String)
 
             @info "Running timestep" timestep dt grid.time
             step(integrator, grid, dt) do du, dofs, time
-                evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid, limiter)
+                evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, limiter)
             end
 
             grid.time += dt
@@ -142,7 +143,7 @@ function main(configfile::String)
             for cell in grid.cells
                 @views celldata = grid.dofs[:, :, cell.dataidx]
                 for normalidx = 1:2
-                    cureigenval = max_eigenval(eq, celldata, normalidx)
+                    cureigenval = max_eigenval(eq, celldata, normalidx)[1]
                     grid.maxeigenval = max(grid.maxeigenval, cureigenval)
                 end
             end

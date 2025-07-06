@@ -27,6 +27,22 @@ struct BuffersFaceIntegral
     end
 end
 
+abstract type NumericalFlux end
+
+struct Rusanov <: NumericalFlux end
+struct HLL <: NumericalFlux end
+
+function make_num_flux(config::Configuration)
+    if config.flux_method == "rusanov"
+        return Rusanov()
+    elseif config.flux_method == "hll"
+        return HLL()
+    else
+        error("Unknown limiter: $(config.flux_method)")
+    end
+end
+
+
 """
     rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
 
@@ -41,9 +57,9 @@ The sign of the outer normal of the face is given by `normalsign`.
 The numerical flux is stored in `numericalflux`.
 Method also returns the maximal eigenvalue.
 """
-function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
-    maxeigenval_left = max_eigenval(eq, dofs, normalidx)
-    maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)
+function calculate_num_flux(num_flux::Rusanov, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
+    maxeigenval_left = max_eigenval(eq, dofs, normalidx)[1]
+    maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)[1]
     maxeigenval = max(maxeigenval_left, maxeigenval_right)
 
 
@@ -61,9 +77,9 @@ function rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign
 end
 
 
-function HLL(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
-    maxeigenval_left, mineigenval_left = eigenval(eq, dofs, normalidx)
-    maxeigenval_right, mineigenval_right = eigenval(eq, dofsneigh, normalidx)
+function calculate_num_flux(num_flux::HLL, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
+    maxeigenval_left, mineigenval_left = max_eigenval(eq, dofs, normalidx)
+    maxeigenval_right, mineigenval_right = max_eigenval(eq, dofsneigh, normalidx)
     sr = max(maxeigenval_left, maxeigenval_right)
     sl = min(mineigenval_left, mineigenval_right)
 
@@ -113,13 +129,13 @@ Computes face integrals for equation `eq`, cell `cell` on face `face`.
 Global matrices are passed in `globals`, buffers in `buffers`.
 Result is stored in `celldu`.
 """
-function evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
+function evaluate_face_integral(num_flux, eq, globals, buffers, cell, face, celldu)
     normalidx = globals.normalidxs[face]
     normalsign = globals.normalsigns[face]
 
     buffers.numericalflux .= 0
 
-    maxeigenval = rusanov(eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[normalidx], normalidx, normalsign, buffers.numericalflux)
+    maxeigenval = calculate_num_flux(num_flux, eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[normalidx], normalidx, normalsign, buffers.numericalflux)
 
     # Scale the numericalflux by the area
     buffers.numericalflux_scaled .= face_length(cell, normalidx) .* (Diagonal(globals.quadweights_nd) * buffers.numericalflux)

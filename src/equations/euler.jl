@@ -77,11 +77,22 @@ function max_eigenval(eq::Euler, celldata, normalidx)
     u = ρu ./ ρ
     v = ρv ./ ρ
     p = compute_pressure.(Ref(eq), ρu, ρv, ρ, ρE)
+    if any(p .< 0) || any(ρ .< 0)
+        println("Negative pressure detected!")
+        println("ρ: ", ρ)
+        println("ρu: ", ρu)
+        println("ρv: ", ρv)
+        println("ρE: ", ρE)
+        println("p: ", p)
+        error("Pressure must be positive")
+    end
+
+    @assert all(p .>= 0)
     c = sqrt.(γ .* p ./ ρ)
 
     vn = normalidx == 1 ? u : v
 
-    return maximum(abs.(vn) .+ c)
+    return maximum(vn .+ c), minimum(vn .- c)
 end
 
 
