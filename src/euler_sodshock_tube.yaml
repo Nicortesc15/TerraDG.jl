@@ -7,7 +7,7 @@ solver:
   order: 3
   courant: 0.5
   timeintegrator: SSPRK3
-  limiter: minmod 
+  limiter: minmod
 
 
 equation:

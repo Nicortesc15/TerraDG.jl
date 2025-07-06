@@ -1,3 +1,30 @@
+abstract type Limiter end
+
+struct IdentityLimiter <: Limiter end
+
+struct MinmodLimiter <: Limiter end
+
+
+function requires_limiting(limiter::Limiter)
+    true
+end
+
+function requires_limiting(limiter::IdentityLimiter)
+    false
+end
+
+
+
+function make_limiter(config::Configuration)
+    if config.limiter_name == "identity" || config.limiter_name == "none"
+        return IdentityLimiter()
+    elseif config.limiter_name == "minmod"
+        return MinmodLimiter()
+    else
+        error("Unknown limiter: $(config.limiter_name)")
+    end
+end
+
 
 struct SlopeLimiter
     averages::Array{Float64,2}

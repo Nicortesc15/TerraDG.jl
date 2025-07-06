@@ -25,13 +25,15 @@ collection of global matrices `globals`, update
 `du`, degrees of freedom `dofs` and grid `grid`.
 Updates `du` in place.
 """
-function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
+function evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid, limiter)
     buffers_face = BuffersFaceIntegral(grid.basis, get_ndofs(eq))
     buffers_volume = BuffersVolume(grid.basis, get_ndofs(eq))
-    buffers_limiting = SlopeLimiter(grid)
     nvar = get_ndofs(eq)
     reference_massmatrix = massmatrix(grid.basis, grid.basis.dimensions)
-    main_limiter(grid, buffers_limiting)
+    if (requires_limiting(limiter))
+        buffers_limiting = SlopeLimiter(grid)
+        main_limiter(grid, buffers_limiting)
+    end
     du .= 0.0
     maxeigenval = -Inf
     ∇ = globals.reference_derivative_matrix
@@ -92,6 +94,7 @@ function main(configfile::String)
     scenario = make_scenario(config)
     grid = make_grid(config, eq, scenario)
     integrator = make_timeintegrator(config, grid)
+    limiter = make_limiter(config)
 
     @info "Initialising global matrices"
     globals = GlobalMatrices(grid.basis, filter, grid.basis.dimensions)
@@ -126,7 +129,7 @@ function main(configfile::String)
 
             @info "Running timestep" timestep dt grid.time
             step(integrator, grid, dt) do du, dofs, time
-                evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
+                evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid, limiter)
             end
 
             grid.time += dt
