@@ -16,6 +16,8 @@ function interpolate_initial_dofs(eq::Equation, scenario::Scenario, celldofs, ce
     end
 end
 
+
+
 "This function returns the number of variables for equation `eq::Equation`"
 function get_nvars(eq::Equation)
     get_ndofs(eq) - get_nparams(eq)
@@ -236,13 +238,13 @@ function make_scenario(config::Configuration)
     elseif config.scenario_name == "interpolation"
         return Interpolation()
     elseif config.scenario_name == "gaussian_wave"
-        return GaussianWave()  
+        return GaussianWave()
     elseif config.scenario_name == "SibsonFunction"
-        return SibsonFunction() 
+        return SibsonFunction()
     elseif config.scenario_name == "Euler_Gaussian"
-        return EulerGaussian() 
+        return EulerGaussian()
     elseif config.scenario_name == "Euler_SodShock_Tube"
-        return EulerSodShockTube() 
+        return EulerSodShockTube()
     else
         error("Unknown scenario name: $(config.scenario_name)")
     end

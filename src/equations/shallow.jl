@@ -41,7 +41,7 @@ function is_source_term(equation::SWE, scenario::ShallowTank)
     true
 end
 
-function evaluate_source(eq::SWE, scenario::LakeAtRest, celldofs, global_position; t=0.0)
+function evaluate_source(eq::SWE, scenario::LakeAtRest, global_position, celldofs; t=0.0)
     pxg, pyg = global_position
     h = celldofs[1]
     g = 9.81

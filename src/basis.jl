@@ -195,6 +195,23 @@ function project_to_reference_basis(fun, basis::Basis, ndofs)
     return coeffs
 end
 
+function project_to_reference_basis(fun, basis::Basis, ndofs, celldofs)
+
+    basissize_1d = size(basis, 1)
+    basissize_nd = length(basis)
+    quadpoints = basis.quadpoints
+    coeffs = Matrix{Float64}(undef, basissize_nd, ndofs)
+
+    lin_idx = LinearIndices((basissize_1d, basissize_1d))
+    for idx in CartesianIndices((basissize_1d, basissize_1d))
+        x = quadpoints[idx[1]]
+        y = quadpoints[idx[2]]
+        coeffs[lin_idx[idx], :] = fun(celldofs[lin_idx[idx]], x, y)
+    end
+
+    return coeffs
+end
+
 function massmatrix(basis, dimensions)
     nq = length(basis.quadpoints)   # number of quadrature points in 1D
     nb = length(basis.quadpoints)   # number of basis functions in 1D (assuming same)

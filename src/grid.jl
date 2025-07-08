@@ -39,6 +39,7 @@ mutable struct Grid
     size::Array{Float64,1}
     dofs::Array{Float64,3}
     flux::Array{Float64,3}
+    source::Array{Float64,3}
     maxeigenval::Float64
     time::Float64
 end
@@ -134,10 +135,11 @@ function make_grid(eq::Equation, scenario::Scenario, gridsize_1d, size, order)
     gridsize = gridsize_1d^2
     dofs = Array{Float64,3}(undef, (order * order, get_ndofs(eq), gridsize))
     flux = similar(dofs, order^2 * 2, get_ndofs(eq), gridsize)
+    source = Array{Float64,3}(undef, (order * order, get_ndofs(eq), gridsize))
     cellsize = size ./ gridsize_1d
     cells = make_mesh(eq, scenario, gridsize_1d, cellsize, [0.0, 0.0])
     basis = Basis(order, 2)
-    Grid(basis, cells, size, dofs, flux, -1.0, 0.0)
+    Grid(basis, cells, size, dofs, flux, source, -1.0, 0.0)
 end
 
 """
