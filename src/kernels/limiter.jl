@@ -68,8 +68,8 @@ function main_limiter(grid::Grid, buffer::SlopeLimiter)
         sx = minmod.(s1x, s2x, s3x)
         sy = minmod.(s1y, s2y, s3y)
 
-        x_lim = .!isapprox.(s1x, sx, atol=1e-9, rtol=1e-9)
-        y_lim = .!isapprox.(s1y, sy, atol=1e-9, rtol=1e-9)
+        x_lim = .!isapprox.(s1x, sx, atol=1e-12, rtol=1e-12)
+        y_lim = .!isapprox.(s1y, sy, atol=1e-12, rtol=1e-12)
 
         if any(x_lim) || any(y_lim)
             for idx in CartesianIndices((size(basis, 1), size(basis, 1)))

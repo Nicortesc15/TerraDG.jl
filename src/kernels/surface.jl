@@ -58,8 +58,8 @@ The numerical flux is stored in `numericalflux`.
 Method also returns the maximal eigenvalue.
 """
 function calculate_num_flux(num_flux::Rusanov, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
-    maxeigenval_left = max_eigenval(eq, dofs, normalidx)[1]
-    maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)[1]
+    maxeigenval_left = max_eigenval(eq, dofs, normalidx)
+    maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)
     maxeigenval = max(maxeigenval_left, maxeigenval_right)
 
 

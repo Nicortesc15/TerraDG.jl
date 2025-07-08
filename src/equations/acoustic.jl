@@ -79,6 +79,6 @@ function evaluate_boundary(eq::Acoustic, scenario::GaussianWave, face, normalidx
     dofsfaceneigh[:, normalidx] .= -dofsface[:, normalidx]
 
     # Preserve tangential velocity component
-    tangential_index = 3 - normalidx
-    dofsfaceneigh[:, tangential_index] .= dofsface[:, tangential_index]
+    tan_idx = normalidx == 1 ? 2 : 1
+    dofsfaceneigh[:, tan_idx] .= dofsface[:, tan_idx]
 end

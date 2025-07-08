@@ -30,12 +30,12 @@ function evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, l
     buffers_volume = BuffersVolume(grid.basis, get_ndofs(eq))
     nvar = get_ndofs(eq)
     reference_massmatrix = massmatrix(grid.basis, grid.basis.dimensions)
+    du .= 0.0
+    maxeigenval = -Inf
     if (requires_limiting(limiter))
         buffers_limiting = SlopeLimiter(grid)
         main_limiter(grid, buffers_limiting)
     end
-    du .= 0.0
-    maxeigenval = -Inf
     ∇ = globals.reference_derivative_matrix
     for i in eachindex(grid.cells)
         @views cell = grid.cells[i]
@@ -143,7 +143,7 @@ function main(configfile::String)
             for cell in grid.cells
                 @views celldata = grid.dofs[:, :, cell.dataidx]
                 for normalidx = 1:2
-                    cureigenval = max_eigenval(eq, celldata, normalidx)[1]
+                    cureigenval = max_eigenval(eq, celldata, normalidx)
                     grid.maxeigenval = max(grid.maxeigenval, cureigenval)
                 end
             end
