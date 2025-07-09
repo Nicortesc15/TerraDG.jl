@@ -16,7 +16,7 @@ end
 
 
 function make_limiter(config::Configuration)
-    if config.limiter_name == "identity" || config.limiter_name == "none"
+    if config.limiter_name == "identity"
         return IdentityLimiter()
     elseif config.limiter_name == "minmod"
         return MinmodLimiter()

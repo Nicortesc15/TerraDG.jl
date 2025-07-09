@@ -37,7 +37,7 @@ function get_initial_values(eq::SWE, scenario::ShallowTank, global_position; t=0
     return [h, 0.0, 0.0]
 end
 
-function is_source_term(equation::SWE, scenario::ShallowTank)
+function is_source(equation::SWE, scenario::ShallowTank)
     true
 end
 

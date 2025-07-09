@@ -105,7 +105,9 @@ function max_eigenval(eq::Equation, celldata, normalidx)
     error("Function max_eigenval not defined for equation/scenario")
 end
 
-
+function is_source(eq::Equation, scenario::Scenario)
+    false
+end
 
 """
     declare_dofs(eq, dof_names, num_params=0)

@@ -46,6 +46,11 @@ function evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, l
         if length(grid.basis.quadpoints) > 1
             @views evaluate_volume(globals, buffers_volume, flux, grid.basis, inverse_jacobian(cell), volume(cell), du[:, :, cell.dataidx])
         end
+
+        if is_source(eq, scenario)
+            @views source = grid.source[:, :, cell.dataidx]
+            @evaluate_source_integral(eq, scenario, data, cell, grid.basis, source, volume(cell), celldu[:, :, cell.dataidx])
+        end
     end
     for i in eachindex(grid.cells)
         @views cell = grid.cells[i]

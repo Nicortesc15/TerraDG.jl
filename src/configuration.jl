@@ -30,7 +30,7 @@ struct Configuration
 
         filter_name = get(config["solver"], "filter", "identity")
         filter_order = get(config["solver"], "filter_order", order)
-        limiter_name = get(config["solver"], "limiter", "none")
+        limiter_name = get(config["solver"], "limiter", "identity")
         flux_method = get(config["solver"], "num_flux", "rusanov")
         plot_start = config["output"]["start"]
         plot_step = config["output"]["step"]

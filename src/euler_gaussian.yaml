@@ -8,7 +8,7 @@ solver:
   courant: 0.5
   timeintegrator: SSPRK3
   num_flux: hll
-  limiter: none
+  limiter: identity
 
 equation:
   equation: euler
