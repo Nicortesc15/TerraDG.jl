@@ -92,7 +92,7 @@ function max_eigenval(eq::Euler, celldata, normalidx)
 
     vn = normalidx == 1 ? u : v
 
-    return maximum(vn .+ c), minimum(vn .- c)
+    return maximum(vn .+ c)
 end
 
 
