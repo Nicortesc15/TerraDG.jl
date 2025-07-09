@@ -4,10 +4,10 @@ simulation:
   grid_size: 1.0
 
 solver:
-  order: 3
+  order: 2
   courant: 0.5
   timeintegrator: SSPRK3
-  num_flux: hll
+  num_flux: rusanov
   limiter: identity
 
 equation:

@@ -208,6 +208,7 @@ include("equations/advection.jl")
 include("equations/sibson.jl")
 include("equations/acoustic.jl")
 include("equations/euler.jl")
+include("equations/swe.jl")
 
 
 """
@@ -224,6 +225,8 @@ function make_equation(config::Configuration)
         return Acoustic()
     elseif config.equation_name == "euler"
         return Euler()
+    elseif config.equation_name == "swe"
+        return SWE()
     else
         error(string("Unknown equation name: ", config.equation_name))
     end
@@ -247,6 +250,8 @@ function make_scenario(config::Configuration)
         return EulerGaussian()
     elseif config.scenario_name == "Euler_SodShock_Tube"
         return EulerSodShockTube()
+    elseif config.scenario_name == "lake_at_rest"
+        return LakeAtRest()
     else
         error("Unknown scenario name: $(config.scenario_name)")
     end
