@@ -17,6 +17,7 @@ include("plotters.jl")
 include("error_writer.jl")
 include("global_matrices.jl")
 include("kernels/limiter.jl")
+include("kernels/source.jl")
 """
     evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
 Evalutes the right-hand-side of the equation `eq` for 
@@ -49,7 +50,8 @@ function evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, l
 
         if is_source(eq, scenario)
             @views source = grid.source[:, :, cell.dataidx]
-            @evaluate_source_integral(eq, scenario, data, cell, grid.basis, source, volume(cell), celldu[:, :, cell.dataidx])
+            interpolate_source_coeff(eq, scenario, data, cell, grid.basis, source)
+            @views evaluate_source_integral(grid.basis, source, volume(cell), du[:, :, cell.dataidx])
         end
     end
     for i in eachindex(grid.cells)

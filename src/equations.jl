@@ -16,6 +16,13 @@ function interpolate_initial_dofs(eq::Equation, scenario::Scenario, celldofs, ce
     end
 end
 
+function interpolate_source_coeff(eq::Equation, scenario::Scenario, celldofs, cell, basis, cell_source)
+    cell_source .= project_to_reference_basis(basis, get_ndofs(eq), celldofs) do dofs, px, py
+        pxg, pyg = globalposition(cell, (px, py))
+        evaluate_source(eq, scenario, (pxg, pyg), dofs)
+    end
+end
+
 
 
 "This function returns the number of variables for equation `eq::Equation`"

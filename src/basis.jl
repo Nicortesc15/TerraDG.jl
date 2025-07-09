@@ -206,7 +206,7 @@ function project_to_reference_basis(fun, basis::Basis, ndofs, celldofs)
     for idx in CartesianIndices((basissize_1d, basissize_1d))
         x = quadpoints[idx[1]]
         y = quadpoints[idx[2]]
-        coeffs[lin_idx[idx], :] = fun(celldofs[lin_idx[idx]], x, y)
+        coeffs[lin_idx[idx], :] = fun(celldofs[lin_idx[idx], :], x, y)
     end
 
     return coeffs

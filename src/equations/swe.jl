@@ -19,7 +19,7 @@ function evaluate_boundary(eq::SWE, scenario::LakeAtRest, face,
 end
 
 
-function get_initial_values(eq::SWE, scenario::ShallowTank, global_position; t=0.0)
+function get_initial_values(eq::SWE, scenario::LakeAtRest, global_position; t=0.0)
     pxg, pyg = global_position
 
     # Lake-at-rest parameters
@@ -37,30 +37,73 @@ function get_initial_values(eq::SWE, scenario::ShallowTank, global_position; t=0
     return [h, 0.0, 0.0]
 end
 
-function is_source(equation::SWE, scenario::ShallowTank)
+function is_source(equation::SWE, scenario::LakeAtRest)
     true
 end
 
-function evaluate_source(eq::SWE, scenario::LakeAtRest, global_position, celldofs; t=0.0)
+# function evaluate_source(eq::SWE, scenario::LakeAtRest, global_position, celldofs; t=0.0)
+#     pxg, pyg = global_position
+#     h = celldofs[1]
+#     g = 9.81
+
+#     # Parameters for the Gaussian bump
+#     A = 0.2
+#     std = 0.1
+#     x_0, y_0 = 0.5, 0.5
+
+#     # Derivatives of the Gaussian bump
+#     exp_val = exp(-((pxg - x_0)^2 + (pyg - y_0)^2) / (2 * std^2))
+#     db_dx = -A * (pxg - x_0) / (std^2) * exp_val
+#     db_dy = -A * (pyg - y_0) / (std^2) * exp_val
+#     S_h = 0.0
+#     S_hu = -g * h * db_dx
+#     S_hv = -g * h * db_dy
+
+#     return [S_h, S_hu, S_hv]
+# end
+
+
+function evaluate_source(equation::SWE, scenario::LakeAtRest, global_position, celldofs; t=0.0)
     pxg, pyg = global_position
+
     h = celldofs[1]
+    hu = celldofs[2]
+    hv = celldofs[3]
+
+    n_nodes = length(h)
+
     g = 9.81
+    mu = 0.1
 
-    # Parameters for the Gaussian bump
-    A = 0.2
-    std = 0.1
-    x_0, y_0 = 0.5, 0.5
+    # slope is a function of pxg and pyg
+    if (pxg > 8 / 25) && (pxg < 12 / 25)
+        slope_x = -62.5 * (pxg - 10 / 25)
+    else
+        slope_x = 0
+    end
 
-    # Derivatives of the Gaussian bump
-    db_dx = -A * (pxg - x_0) / (std^2) * exp(-((pxg - x_0)^2 + (pyg - y_0)^2) / (2 * std^2))
-    db_dy = -A * (pyg - y_0) / (std^2) * exp(-((pxg - x_0)^2 + (pyg - y_0)^2) / (2 * std^2))
+    slope_y = 0.0
+    rain = 0.1
+    infiltration = 0.0
+    manning_coeff = 0.0
+    f_coeff = 0.0
 
-    S_h = 0.0
-    S_hu = -g * h * db_dx
-    S_hv = -g * h * db_dy
 
-    return [S_h, S_hu, S_hv]
+    return -g * [0, slope_x * h, slope_y * h]
+
+    # Manning-Strickler's friction law
+
+
+    # Darcy-Weisbach's friction law
+    # friction_term = darcy_weisbach_friction(h, hu, hv, f_coeff)
+
+    # viscosity term is not that easy to introduce, as it requires computation of du/dx and dv/dx
+    # viscosity_term = TBD
+
+
+
 end
+
 
 
 
