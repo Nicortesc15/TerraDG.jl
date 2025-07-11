@@ -68,8 +68,8 @@ function main_limiter(grid::Grid, buffer::SlopeLimiter)
         sx = minmod.(s1x, s2x, s3x)
         sy = minmod.(s1y, s2y, s3y)
 
-        x_lim = .!isapprox.(s1x, sx, atol=1e-12, rtol=1e-12)
-        y_lim = .!isapprox.(s1y, sy, atol=1e-12, rtol=1e-12)
+        x_lim = .!isapprox.(s1x, sx, atol=1e-14, rtol=1e-14)
+        y_lim = .!isapprox.(s1y, sy, atol=1e-14, rtol=1e-14)
 
         if any(x_lim) || any(y_lim)
             for idx in CartesianIndices((size(basis, 1), size(basis, 1)))
@@ -86,22 +86,33 @@ end
 
 
 function linear_projection_coeff(basis, dofs, buffer::SlopeLimiter)
+    # Get basis metadata
     quadweights = basis.quadweights
     quadpoints = basis.quadpoints
     basis_size_1d = size(basis, 1)
-    buffer.averages .= 0.0
-    buffer.slopes .= 0.0
-
     shape = ntuple(_ -> basis_size_1d, basis.dimensions)
     lin_idx = LinearIndices(shape)
 
-    for idx in CartesianIndices(shape)
-        w_nd = prod(quadweights[j] for j in Tuple(idx))
-        buffer.averages[:, :] .+= @view(dofs[lin_idx[idx], :, :]) * w_nd
-        buffer.slopes[:, :, 1] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[1]] * w_nd
-        buffer.slopes[:, :, 2] .+= @view(dofs[lin_idx[idx], :, :]) .* quadpoints[idx[2]] * w_nd
+    # Reset output buffers
+    buffer.averages .= 0.0
+    buffer.slopes .= 0.0
+
+    # Main loop over quadrature points
+    @inbounds for idx in CartesianIndices(shape)
+        i, j = idx[1], idx[2]
+        w = quadweights[i] * quadweights[j]
+        x = quadpoints[i]
+        y = quadpoints[j]
+        u = @view dofs[lin_idx[idx], :, :]
+
+        buffer.averages[:, :] .+= u .* w
+        buffer.slopes[:, :, 1] .+= u .* (x * w)
+        buffer.slopes[:, :, 2] .+= u .* (y * w)
     end
 
+    # Final scaling for slopes
+    buffer.slopes[:, :, 1] .= buffer.slopes[:, :, 1] .* 12 .- buffer.averages .* 6
+    buffer.slopes[:, :, 2] .= buffer.slopes[:, :, 2] .* 12 .- buffer.averages .* 6
 end
 
 function minmod(s1, s2, s3)

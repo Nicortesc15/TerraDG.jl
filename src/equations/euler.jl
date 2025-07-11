@@ -92,7 +92,12 @@ function max_eigenval(eq::Euler, celldata, normalidx)
 
     vn = normalidx == 1 ? u : v
 
-    return maximum(vn .+ c)
+    lamda_1 = vn .+ c
+    lamda_2 = vn .- c
+    return maximum(abs.([lamda_1 lamda_2]))
+
+    lamda = abs.(vn) .+ c
+    return maximum(lamda)
 end
 
 
