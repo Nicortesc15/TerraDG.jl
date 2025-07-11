@@ -50,11 +50,11 @@ function evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, l
             @views evaluate_volume(globals, buffers_volume, flux, grid.basis, inverse_jacobian(cell), volume(cell), du[:, :, cell.dataidx])
         end
 
-        # if is_source(eq, scenario)
-        #     @views source = grid.source[:, :, cell.dataidx]
-        #     interpolate_source_coeff(eq, scenario, data, cell, grid.basis, source)
-        #     @views evaluate_source_integral(grid.basis, source, volume(cell), du[:, :, cell.dataidx])
-        # end
+        if is_source(eq, scenario)
+            @views source = grid.source[:, :, cell.dataidx]
+            interpolate_source_coeff(eq, scenario, data, cell, grid.basis, source)
+            @views evaluate_source_integral(grid.basis, source, volume(cell), du[:, :, cell.dataidx])
+        end
     end
     for i in eachindex(grid.cells)
         @views cell = grid.cells[i]

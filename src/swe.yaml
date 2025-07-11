@@ -1,12 +1,12 @@
 simulation:
   end_time: 1.0
-  grid_elements: 20
+  grid_elements: 10
   grid_size: 1.0
 
 solver:
-  order: 2
+  order: 3
   courant: 0.5
-  timeintegrator: SSPRK2
+  timeintegrator: SSPRK3
   limiter: minmod
   num_flux: rusanov
 
@@ -17,5 +17,5 @@ equation:
 
 output:
   start: 0.0 #s
-  step: 0.1 #s
+  step: 0.02 #s
 
