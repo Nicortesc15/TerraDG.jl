@@ -8,7 +8,7 @@ solver:
   courant: 0.5
   timeintegrator: SSPRK3
   limiter: minmod
-  num_flux: hll
+  num_flux: rusanov
 
 
 equation:
@@ -17,5 +17,5 @@ equation:
 
 output:
   start: 0.0 #s
-  step: 0.02 #s
+  step: 0.1 #s
 

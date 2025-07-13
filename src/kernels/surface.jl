@@ -58,9 +58,10 @@ The numerical flux is stored in `numericalflux`.
 Method also returns the maximal eigenvalue.
 """
 function calculate_num_flux(num_flux::Rusanov, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
-    maxeigenval_left = max_eigenval(eq, dofs, normalidx)[1]
-    maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)[1]
-    maxeigenval = max(maxeigenval_left, maxeigenval_right)
+    # Calculate the maximum eigenvalue for the left and right states
+    maxeigenval_left, mineigenval_left = max_eigenval(eq, dofs, normalidx)
+    maxeigenval_right, mineigenval_right = max_eigenval(eq, dofsneigh, normalidx)
+    maxeigenval = maximum(abs.([maxeigenval_left maxeigenval_right mineigenval_left mineigenval_right]))
 
 
     # select x or y components of the flux and fluxfaceneigh depending on normalidx to get the numericalflux
@@ -78,8 +79,8 @@ end
 
 
 function calculate_num_flux(num_flux::HLL, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
-    max_left, maxeigenval_left, mineigenval_left = max_eigenval(eq, dofs, normalidx)
-    max_right, maxeigenval_right, mineigenval_right = max_eigenval(eq, dofsneigh, normalidx)
+    maxeigenval_left, mineigenval_left = max_eigenval(eq, dofs, normalidx)
+    maxeigenval_right, mineigenval_right = max_eigenval(eq, dofsneigh, normalidx)
     sr = max(maxeigenval_left, maxeigenval_right)
     sl = min(mineigenval_left, mineigenval_right)
 
@@ -101,7 +102,7 @@ function calculate_num_flux(num_flux::HLL, eq, dofs, dofsneigh, flux, fluxneigh,
     end
 
 
-    return max(max_left, max_right)
+    return maximum(abs.([sr, sl]))
 
 
 end

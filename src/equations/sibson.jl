@@ -26,5 +26,5 @@ end
 
 function max_eigenval(eq::Sibson, celldata, normalidx)
     # Is actually correct!
-    1.0
+    1, 1
 end

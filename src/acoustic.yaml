@@ -4,9 +4,11 @@ simulation:
   grid_size: 1.0
 
 solver:
-  order: 4
+  order: 3
   courant: 0.5
-  timeintegrator: SSPRK2
+  timeintegrator: SSPRK3
+  limiter: identity
+  num_flux: hll
 
 equation:
   equation: acoustic
