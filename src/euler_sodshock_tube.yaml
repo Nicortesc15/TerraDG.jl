@@ -6,9 +6,9 @@ simulation:
 solver:
   order: 3
   courant: 0.5
-  timeintegrator: SSPRK3
+  timeintegrator: SSPRK2
   limiter: minmod
-  num_flux: rusanov
+  num_flux: hll
 
 
 equation:
@@ -17,5 +17,5 @@ equation:
 
 output:
   start: 0.0 #s
-  step: 0.1 #s
+  step: 0.02 #s
 
