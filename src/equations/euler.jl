@@ -91,13 +91,10 @@ function max_eigenval(eq::Euler, celldata, normalidx)
     c = sqrt.(γ .* p ./ ρ)
 
     vn = normalidx == 1 ? u : v
-
+    absolute_lamda = abs.(v_normal) .+ c
     lamda_1 = vn .+ c
     lamda_2 = vn .- c
-    return maximum(abs.([lamda_1 lamda_2]))
-
-    lamda = abs.(vn) .+ c
-    return maximum(lamda)
+    return maximum(absolute_lamda), maximum(lamda_1), minimum(lamda_2)
 end
 
 

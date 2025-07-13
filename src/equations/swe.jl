@@ -98,8 +98,9 @@ function max_eigenval(eq::SWE, celldata, normalidx)
     h = celldata[:, 1]
     c = sqrt.(g .* h)
 
-    v_normal = celldata[:, 1+normalidx] ./ h
-
-    lamda = abs.(v_normal) .+ c
-    return maximum(lamda)
+    v_normal = celldata[:, normalidx+1] ./ h
+    absolute_lamda = abs.(v_normal) .+ c
+    lamda_1 = v_normal .+ c
+    lamda_2 = v_normal .- c
+    return maximum(absolute_lamda), maximum(lamda_1), minimum(lamda_2)
 end

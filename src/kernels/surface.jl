@@ -58,8 +58,8 @@ The numerical flux is stored in `numericalflux`.
 Method also returns the maximal eigenvalue.
 """
 function calculate_num_flux(num_flux::Rusanov, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
-    maxeigenval_left = max_eigenval(eq, dofs, normalidx)
-    maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)
+    maxeigenval_left = max_eigenval(eq, dofs, normalidx)[1]
+    maxeigenval_right = max_eigenval(eq, dofsneigh, normalidx)[1]
     maxeigenval = max(maxeigenval_left, maxeigenval_right)
 
 
@@ -78,8 +78,8 @@ end
 
 
 function calculate_num_flux(num_flux::HLL, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
-    maxeigenval_left, mineigenval_left = max_eigenval(eq, dofs, normalidx)
-    maxeigenval_right, mineigenval_right = max_eigenval(eq, dofsneigh, normalidx)
+    max_left, maxeigenval_left, mineigenval_left = max_eigenval(eq, dofs, normalidx)
+    max_right, maxeigenval_right, mineigenval_right = max_eigenval(eq, dofsneigh, normalidx)
     sr = max(maxeigenval_left, maxeigenval_right)
     sl = min(mineigenval_left, mineigenval_right)
 
@@ -97,11 +97,11 @@ function calculate_num_flux(num_flux::HLL, eq, dofs, dofsneigh, flux, fluxneigh,
     elseif sr <= 0
         numericalflux[:, :] .= f_right
     else
-        numericalflux[:, :] = (sr .* f_left .- sl .* f_right .+ sl * sr .* (dofsneigh .- dofs)) ./ (sr - sl)
+        numericalflux[:, :] = (sr .* f_left .- sl .* f_right .+ normalsign * sl * sr .* (dofsneigh .- dofs)) ./ (sr - sl)
     end
 
 
-    return max(abs(sl), abs(sr))
+    return max(max_left, max_right)
 
 
 end
@@ -138,7 +138,7 @@ function evaluate_face_integral(num_flux, eq, globals, buffers, cell, face, cell
     maxeigenval = calculate_num_flux(num_flux, eq, buffers.dofsface, buffers.dofsfaceneigh, buffers.fluxface, buffers.fluxfaceneigh, cell.size[normalidx], normalidx, normalsign, buffers.numericalflux)
 
     # Scale the numericalflux by the area
-    buffers.numericalflux_scaled .= face_length(cell, normalidx) .* (Diagonal(globals.quadweights_nd) * buffers.numericalflux)
+    buffers.numericalflux_scaled .= area(cell) .* (Diagonal(globals.quadweights_nd) * buffers.numericalflux)
 
     # TODO Modify celldu with update from face integral
 

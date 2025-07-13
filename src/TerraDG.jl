@@ -152,7 +152,7 @@ function main(configfile::String)
             for cell in grid.cells
                 @views celldata = grid.dofs[:, :, cell.dataidx]
                 for normalidx = 1:2
-                    cureigenval = max_eigenval(eq, celldata, normalidx)
+                    cureigenval = max_eigenval(eq, celldata, normalidx)[1]
                     grid.maxeigenval = max(grid.maxeigenval, cureigenval)
                 end
             end

@@ -54,9 +54,9 @@ end
 
 function max_eigenval(eq::Acoustic, celldata, normalidx)
     s = AcousticShortcuts()
-    rho = celldata[1, s.rho]
-    K = celldata[1, s.K]
-    return sqrt(K / rho)
+    rho = celldata[:, s.rho]
+    K = celldata[:, s.K]
+    return maximum(sqrt.(K ./ rho)), maximux(sqrt.(K ./ rho)), minimum(sqrt.(K ./ rho))
 end
 
 
