@@ -54,16 +54,16 @@ function main_limiter(grid::Grid, buffer::SlopeLimiter)
 
     for cell in cells
         neighbors = get_neighbor_slopes(cell, buffer)
-        dxdy = area(cell)
+        dx, dy = cell.size
         @views (curr, left, top, right, bottom) = (avg[:, cell.dataidx], neighbors[:, 1], neighbors[:, 2], neighbors[:, 3], neighbors[:, 4])
 
-        s1x = b[:, cell.dataidx] ./ dxdy
-        s2x = (curr .- left) ./ dxdy
-        s3x = (right .- curr) ./ dxdy
+        s1x = b[:, cell.dataidx] ./ dx
+        s2x = (curr .- left) ./ dx
+        s3x = (right .- curr) ./ dx
 
-        s1y = c[:, cell.dataidx] ./ dxdy
-        s2y = (curr .- bottom) ./ dxdy
-        s3y = (top .- curr) ./ dxdy
+        s1y = c[:, cell.dataidx] ./ dy
+        s2y = (curr .- bottom) ./ dy
+        s3y = (top .- curr) ./ dy
 
         sx = minmod.(s1x, s2x, s3x)
         sy = minmod.(s1y, s2y, s3y)
