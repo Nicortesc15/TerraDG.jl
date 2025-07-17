@@ -254,6 +254,8 @@ function make_scenario(config::Configuration)
         return EulerSodShockTube()
     elseif config.scenario_name == "lake_at_rest"
         return LakeAtRest()
+    elseif config.scenario_name == "dam_break"
+        return DamBreak()
     else
         error("Unknown scenario name: $(config.scenario_name)")
     end

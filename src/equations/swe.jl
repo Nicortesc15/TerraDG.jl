@@ -1,15 +1,18 @@
 struct SWE <: Equation end
 @declare_dofs SWE [:h, :hu, :hv]
 
-# Lake at rest with an immersed bump
-struct LakeAtRest <: Scenario end
 
-function is_periodic_boundary(equation::SWE, scenario::LakeAtRest)
+struct LakeAtRest <: Scenario end
+struct DamBreak <: Scenario end
+
+
+
+function is_periodic_boundary(equation::SWE, scenario::Union{LakeAtRest,DamBreak})
     false
 end
 
 
-function evaluate_boundary(eq::SWE, scenario::LakeAtRest, face,
+function evaluate_boundary(eq::SWE, scenario::Union{LakeAtRest,DamBreak}, face,
     normalidx, dofsface, dofsfaceneigh)
 
     tan_idx = normalidx == 1 ? 2 : 1
@@ -18,7 +21,7 @@ function evaluate_boundary(eq::SWE, scenario::LakeAtRest, face,
     dofsfaceneigh[:, tan_idx+1] .= dofsface[:, tan_idx+1]
 end
 
-
+# Lake at rest with an immersed bump
 function get_initial_values(eq::SWE, scenario::LakeAtRest, global_position; t=0.0)
     pxg, pyg = global_position
 
@@ -64,8 +67,20 @@ function evaluate_source(eq::SWE, scenario::LakeAtRest, global_position, celldof
     return [S_h, S_hu, S_hv]
 end
 
+# DamBreak scenario
+function get_initial_values(eq::SWE, scenario::DamBreak, global_position; t=0.0)
+    pxg, pyg = global_position
+    h_left = 2.0
+    h_right = 0.5
+    dam_position = 0.5
 
+    h = pxg < dam_position ? h_left : h_right
+    return [h, 0.0, 0.0]
+end
 
+function is_source(equation::SWE, scenario::DamBreak)
+    false
+end
 
 function evaluate_flux(eq::SWE, celldofs, cellflux)
     nodes = size(celldofs, 1)
