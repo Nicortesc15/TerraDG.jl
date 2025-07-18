@@ -27,7 +27,7 @@ function get_initial_values(eq::SWE, scenario::LakeAtRest, global_position; t=0.
 
     # Lake-at-rest parameters
     η₀ = 1.0                      # constant surface elevation
-    A = 0.2                      # amplitude of the bump
+    A = 0.5                      # amplitude of the bump
     std = 0.1                      # standard deviation (controls width)
     x_0, y_0 = 0.5, 0.5            # center of the bump (middle of domain)
 
@@ -52,14 +52,14 @@ function evaluate_source(eq::SWE, scenario::LakeAtRest, global_position, celldof
     g = 9.81
 
     # Parameters for the Gaussian bump
-    A = 0.2
+    A = 0.5
     std = 0.1
     x_0, y_0 = 0.5, 0.5
 
     # Derivatives of the Gaussian bump
-    exp_val = exp(-((pxg - x_0)^2 + (pyg - y_0)^2) / (2 * std^2))
-    db_dx = -A * (pxg - x_0) / (std^2) * exp_val
-    db_dy = -A * (pyg - y_0) / (std^2) * exp_val
+    b = A * exp(-((pxg - x_0)^2 + (pyg - y_0)^2) / (2 * std^2))
+    db_dx = -b * (pxg - x_0) / (std^2)
+    db_dy = -b * (pyg - y_0) / (std^2)
     S_h = 0.0
     S_hu = -g * h * db_dx
     S_hv = -g * h * db_dy
@@ -71,7 +71,7 @@ end
 function get_initial_values(eq::SWE, scenario::DamBreak, global_position; t=0.0)
     pxg, pyg = global_position
     h_left = 2.0
-    h_right = 0.5
+    h_right = 0.2
     dam_position = 0.5
 
     h = pxg < dam_position ? h_left : h_right
@@ -79,7 +79,22 @@ function get_initial_values(eq::SWE, scenario::DamBreak, global_position; t=0.0)
 end
 
 function is_source(equation::SWE, scenario::DamBreak)
-    false
+    true
+end
+
+function evaluate_source(equation::SWE, scenario::DamBreak, global_position, celldofs; t=0.0)
+
+    hu = celldofs[2]
+    hv = celldofs[3]
+
+    τ = 0.05  # Example friction coefficient (adjust as needed)
+
+    S_h = 0.0
+    S_hu = -τ * hu
+    S_hv = -τ * hv
+
+    return [S_h, S_hu, S_hv]
+
 end
 
 function evaluate_flux(eq::SWE, celldofs, cellflux)

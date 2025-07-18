@@ -1,6 +1,6 @@
 simulation:
-  end_time: 1.0
-  grid_elements: 10
+  end_time: 0.115
+  grid_elements: 40
   grid_size: 1.0
 
 solver:
@@ -17,5 +17,5 @@ equation:
 
 output:
   start: 0.0 #s
-  step: 0.1 #s
+  step: 0.005 #s
 

@@ -169,7 +169,13 @@ function main(configfile::String)
     if is_analytical_solution(eq, scenario)
         evaluate_error(eq, scenario, grid, grid.time)
     end
-    print(grid.dofs[:, :, grid.cells[1].dataidx])
+    l = config.grid_elements
+    ceildiv = (a, b) -> (a + b - 1) ÷ b
+    midcell = (ceildiv(l, 2) - 1) * l + ceildiv(l, 2)
+    println("Dofs in mid cell:")
+    println("Cell idx: ", midcell)
+    println("Dofs: ")
+    print(grid.dofs[:, :, grid.cells[midcell].dataidx])
 end
 
 end # module TerraDG
