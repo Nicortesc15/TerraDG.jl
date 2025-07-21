@@ -43,7 +43,7 @@ end
 
 
 function is_source(equation::SWE, scenario::LakeAtRest)
-    true
+    false
 end
 
 function evaluate_source(eq::SWE, scenario::LakeAtRest, global_position, celldofs; t=0.0)
