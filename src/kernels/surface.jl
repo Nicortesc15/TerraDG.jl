@@ -44,7 +44,7 @@ end
 
 
 """
-    rusanov(eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
+    calculate_num_flux(::Rusanov, eq, dofs, dofsneigh, flux, fluxneigh, dx, normalidx, normalsign, numericalflux)
 
 Computes the Rusanov (or local Lax-Friedrichs) numerical flux for degrees of freedom
 `dofs`, degrees of freedoms of the neighbor `dofsneigh`, flux `flux`, flux of neighbor
@@ -98,7 +98,7 @@ function calculate_num_flux(num_flux::HLL, eq, dofs, dofsneigh, flux, fluxneigh,
     elseif sr <= 0
         numericalflux[:, :] .= f_right
     else
-        numericalflux[:, :] = (sr .* f_left .- sl .* f_right .+ normalsign * sl * sr .* (dofsneigh .- dofs)) ./ (sr - sl)
+        numericalflux[:, :] .= (sr .* f_left .- sl .* f_right .+ normalsign * sl * sr .* (dofsneigh .- dofs)) ./ (sr - sl)
     end
 
 
@@ -124,7 +124,7 @@ function project_to_faces(globals, dofs, flux, dofsface, fluxface, face)
 end
 
 """
-    evaluate_face_integral(eq, globals, buffers, cell, face, celldu)
+    evaluate_face_integral(num_flux, eq, globals, buffers, cell, face, celldu)
 
 Computes face integrals for equation `eq`, cell `cell` on face `face`.
 Global matrices are passed in `globals`, buffers in `buffers`.
@@ -140,8 +140,6 @@ function evaluate_face_integral(num_flux, eq, globals, buffers, cell, face, cell
 
     # Scale the numericalflux by the area
     buffers.numericalflux_scaled .= area(cell) .* (Diagonal(globals.quadweights_nd) * buffers.numericalflux)
-
-    # TODO Modify celldu with update from face integral
 
     # Project numerical flux on face back into cell using transpose(P)
     P = globals.project_dofs_from_face[face]  # Assuming you store face projection matrices like this

@@ -1,63 +1,48 @@
 # TerraDG.jl
 
-TerraDG is a Julia framework for experimenting with discontinuous Galerkin
-methods. It includes a Cartesian mesh, simulation output, and numerical tests.
+TerraDG is a Julia solver for two-dimensional hyperbolic PDEs on Cartesian grids. It uses a nodal discontinuous Galerkin (DG) discretization with configurable numerical fluxes, time integration, and slope limiting. YAML files define simulation runs, and the solver writes time series for visualization in ParaView.
 
-**Workflow:**
+![Density profiles at three times for the two-dimensional Sod shock tube simulation](docs/src/assets/sod-density.png)
 
-Use julia REPL (Terminal).
+The plot shows cell-averaged density across the domain for the included Sod benchmark, which starts with a high-pressure, high-density state in the upper-right quadrant.
 
-      julia --project=.
+## Quick start
 
-In most editors, you can also start a Julia REPL directly. These are mostly
-spawned inside your current project.
+From the repository root, using Julia 1.11:
 
-Always load Revise before loading TerraDG.
+```sh
+julia --project=. -e 'using Pkg; Pkg.instantiate()'
+julia --project=. src/main.jl src/euler_sodshock_tube.yaml
+```
 
-     using Revise
-     using TerraDG
+This runs the Sod shock tube with HLL flux, SSPRK3 time integration, and minmod limiting. Open `output/plot.pvd` in ParaView, select the density field (`ρ`), and step through the time series. Each run uses the same output filenames, so move the output before rerunning if you want to keep it.
 
-In this way, changes you make to the document are automatically loaded in your
-current environment. Exception: Changing structs.
-You can check for compilation errors by using the command Revise.errors()
+## Example simulations
 
-You can enter package mode by pressing ].
-When first loading the module, run instantiate in this mode.
+Substitute any of these configurations in the command above. From Julia, use `TerraDG.main("path/to/config.yaml")`.
 
-    ] activate .
-    ] instantiate
+| Model | Case | Configuration |
+| --- | --- | --- |
+| Linear advection | Planar waves | [advection.yaml](src/advection.yaml) |
+| Linear acoustics | Gaussian pulse | [acoustic.yaml](src/acoustic.yaml) |
+| Compressible Euler | Gaussian perturbation | [euler_gaussian.yaml](src/euler_gaussian.yaml) |
+| Compressible Euler | Sod shock tube | [euler_sodshock_tube.yaml](src/euler_sodshock_tube.yaml) |
+| Shallow water | Lake-at-rest initial condition | [swe.yaml](src/swe.yaml) |
+| Shallow water | Dam break | [swe_damBreak.yaml](src/swe_damBreak.yaml) |
 
-This will install all needed packages automatically.
-You can run the unit tests by running the command test in package mode.
+The `solver` section controls the DG order, Courant number, time integrator (`Euler`, `SSPRK2`, or `SSPRK3`), numerical flux (`rusanov` or `hll`), and slope limiter (`identity` or `minmod`). The solver reports error norms for scenarios with an analytical solution.
 
-    ] test
+## Tests and documentation
 
-If you get errors about missing packages you can often fix this by running
+```sh
+julia --project=. test/runtests.jl
+julia --project=. docs/make.jl
+```
 
-    ] resolve
+The tests cover mesh geometry, quadrature, basis functions, and discrete operators. Open `docs/build/index.html` to browse the generated API reference.
 
-You can look at the julia documentation in the terminal inside the documentation
-mode. You can enter it by typing ?, followed by some function.
+## Credits and license
 
-You can exit these specials modes by typing backspace in the empty command prompt.
+Original TerraDG framework by Lukas Krenz and Anne Reinarz. Solver extensions and benchmark configurations were developed by Nicolas Cortes Cendales and María Árnadóttir, with contributions from Sebastian Wolf.
 
-
-**Building the TerraDG Documentation:**
-
-To build the documentation run 
-
-    julia --project=. --color=yes docs/make.jl 
-
-in the root of the repository.
-
-The documentation will then be built in a subdirectory docs/build,
-you can open the documentation, eg. in your browser by opening the index.html
-
-**Running TerraDG**
-
-Using julia REPL (Terminal)
-
-    TerraDG.main("path-to-config")
-    
-
-
+Released under the [MIT License](LICENSE).

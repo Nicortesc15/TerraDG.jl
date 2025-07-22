@@ -8,7 +8,7 @@ solver:
   courant: 0.5
   timeintegrator: SSPRK3
   limiter: minmod
-  num_flux: hll
+  num_flux: hll 
 
 
 equation:

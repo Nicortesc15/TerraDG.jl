@@ -19,12 +19,10 @@ include("global_matrices.jl")
 include("kernels/limiter.jl")
 include("kernels/source.jl")
 """
-    evaluate_rhs(eq, scenario, filter, globals, du, dofs, grid)
-Evalutes the right-hand-side of the equation `eq` for 
-scenario `scenario`, with filter `filter`, 
-collection of global matrices `globals`, update
-`du`, degrees of freedom `dofs` and grid `grid`.
-Updates `du` in place.
+    evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, limiter)
+
+Evaluate the DG right-hand side for the current degrees of freedom `dofs`,
+using the selected numerical flux and slope limiter. Update `du` in place.
 """
 function evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, limiter)
     buffers_face = BuffersFaceIntegral(grid.basis, get_ndofs(eq))
@@ -94,7 +92,12 @@ function evaluate_rhs(num_flux, eq, scenario, filter, globals, du, dofs, grid, l
     grid.maxeigenval = maxeigenval
 end
 
-# Main simulation driver function
+"""
+    main(configfile::String)
+
+Run a simulation from a YAML configuration. Write the VTK time series to
+`output/plot.pvd` relative to the working directory. Run from the repository root.
+"""
 function main(configfile::String)
     config = Configuration(configfile)
     # limiter_name = config.limiter_name

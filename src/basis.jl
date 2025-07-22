@@ -78,7 +78,6 @@ The points (and thus the corresponding weights) are normalized to the range
 
 Return a tuple of `points, weights`.
 """
-
 function get_quadpoints(n)
     x, w = gausslegendre(n)
     # They are scaled in [-1.0, 1.0]
@@ -88,21 +87,11 @@ function get_quadpoints(n)
 end
 
 """
-    Basis
+    Basis(order, dimensions)
 
-A standard 1-dimensional basis of `order::Integer`
-with `quadpoints::Array{Float64,1}` and 
-corresponding `quadweights::Array{Float64,1}`
-Is the basis (pun intended) for tensor-product
-bases.
-
-    Basis(order::Integer, dimensions)
-
-Initialize a basis of `order::Integer` and
-dimensions `dimensions`.
+Define a tensor-product nodal basis with `order` Gauss–Legendre nodes per
+coordinate direction. Store the one-dimensional quadrature nodes and weights.
 """
-
-#Cahanged the basis so that it contains the number of Lagrange base nodes
 struct Basis
     quadpoints::Array{Float64,1}
     quadweights::Array{Float64,1}
@@ -212,6 +201,12 @@ function project_to_reference_basis(fun, basis::Basis, ndofs, celldofs)
     return coeffs
 end
 
+"""
+    massmatrix(basis, dimensions)
+
+Assemble the reference mass matrix for the tensor-product basis in the given
+number of dimensions.
+"""
 function massmatrix(basis, dimensions)
     nq = length(basis.quadpoints)   # number of quadrature points in 1D
     nb = length(basis.quadpoints)   # number of basis functions in 1D (assuming same)
@@ -297,7 +292,6 @@ Multiplying it with coefficient vector for the right basis
 returns the coefficients of the solution evaluated at the 
 quadrature nodes of the face.
 """
-
 function face_projection_matrix(basis, face)
     face_points = get_face_quadpoints(basis, face)
     basissize_1d = size(basis, 1)

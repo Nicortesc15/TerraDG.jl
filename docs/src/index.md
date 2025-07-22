@@ -42,6 +42,7 @@ TerraDG.get_initial_values
 TerraDG.is_analytical_solution
 TerraDG.evaluate_flux
 TerraDG.max_eigenval
+TerraDG.minmod_limiter
 TerraDG.@declare_dofs
 ```
 
@@ -58,6 +59,7 @@ TerraDG.globalposition
 TerraDG.localposition
 TerraDG.volume
 TerraDG.area
+TerraDG.face_length
 TerraDG.inverse_jacobian
 ```
 
@@ -101,7 +103,7 @@ TerraDG.SSPRK3
 ## Surface
 ```@docs
 TerraDG.BuffersFaceIntegral
-TerraDG.rusanov
+TerraDG.calculate_num_flux
 TerraDG.project_to_faces
 TerraDG.evaluate_face_integral
 ```

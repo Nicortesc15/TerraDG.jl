@@ -1,5 +1,8 @@
+if length(ARGS) != 1
+    println(stderr, "Usage: julia --project=. src/main.jl <configuration.yaml>")
+    exit(2)
+end
+
 using TerraDG
 
-
-configfile = "./advection.yaml" , "./acoustic.yaml" , "./sibson.yaml" , "euler_gaussian.yaml" , "euler_sodshock_tube.yaml"
-TerraDG.main(configfile)
+TerraDG.main(only(ARGS))

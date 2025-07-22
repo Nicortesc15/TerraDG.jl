@@ -1,3 +1,8 @@
+"""
+    Configuration(configfile::String)
+
+Read the equation, grid, solver, and output settings from a YAML configuration.
+"""
 struct Configuration
     equation_name::String
     scenario_name::String
